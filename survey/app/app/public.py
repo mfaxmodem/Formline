@@ -74,6 +74,16 @@ def response_count(db: Session, form: FormModel) -> int:
 DEVICE_COOKIE_AGE = 60 * 60 * 24 * 365 * 2
 DUPLICATE_TEXT = "شما قبلاً به این پرسش‌نامه پاسخ داده‌اید."
 NATIONAL_DUPLICATE_TEXT = "این کد ملی قبلاً در این پرسش‌نامه شرکت کرده است."
+DUPLICATE_HEADING = "شما قبلاً در این پرسش‌نامه شرکت کرده‌اید"
+INELIGIBLE_HEADING = "امکان شرکت شما در این پرسش‌نامه وجود ندارد"
+NOT_ALLOWED_TEXT = (
+    "کد ملی واردشده در فهرست افراد مجاز این پرسش‌نامه نیست. "
+    "اگر فکر می‌کنید اشتباهی رخ داده، با برگزارکنندهٔ نظرسنجی تماس بگیرید."
+)
+NO_LIST_TEXT = (
+    "فهرست افراد مجاز این پرسش‌نامه هنوز تنظیم نشده است؛ "
+    "برای شرکت با برگزارکنندهٔ نظرسنجی تماس بگیرید."
+)
 # National-code attempts, per client address: the list itself is secret, so
 # guessing must be slow even though the codes are only ten digits.
 NATIONAL_LIMITER = guard.RateLimiter(limit=20, window_seconds=600)
@@ -250,16 +260,33 @@ def national_gate_on(form: FormModel) -> bool:
     return bool(form.get_setting("national_gate"))
 
 
+def closed_page(
+    request: Request,
+    form: FormModel,
+    heading: str,
+    reason: str,
+    status_code: int = 403,
+):
+    return templates.TemplateResponse(
+        request=request,
+        name="closed.html",
+        context={
+            "form": form,
+            "heading": heading,
+            "reason": reason,
+            **theme_context(form),
+        },
+        status_code=status_code,
+    )
+
+
 def national_problem(form: FormModel, code: str) -> str:
     """Return a message when this national code may not answer, else ""."""
     allowed = {str(item) for item in (form.get_setting("national_ids") or [])}
     if not allowed:
-        return (
-            "فهرست کدهای ملی مجاز این پرسش‌نامه خالی است؛ "
-            "با مدیر پرسش‌نامه تماس بگیرید."
-        )
+        return NO_LIST_TEXT
     if code not in allowed:
-        return "این کد ملی در فهرست مجاز این پرسش‌نامه نیست."
+        return NOT_ALLOWED_TEXT
     return ""
 
 
@@ -394,6 +421,8 @@ def show_form(
             )
 
     if national_gate_on(form) and not preview:
+        if not (form.get_setting("national_ids") or []):
+            return closed_page(request, form, INELIGIBLE_HEADING, NO_LIST_TEXT)
         verified = str(request.session.get(f"nid_{form.id}") or "")
         if not verified:
             return templates.TemplateResponse(
@@ -403,14 +432,12 @@ def show_form(
             )
         request.session[f"code_{form.id}"] = f"nid:{verified}"
         if national_used(db, form, verified):
-            return templates.TemplateResponse(
-                request=request,
-                name="closed.html",
-                context={
-                    "form": form,
-                    "reason": NATIONAL_DUPLICATE_TEXT,
-                    **theme_context(form),
-                },
+            return closed_page(
+                request,
+                form,
+                DUPLICATE_HEADING,
+                NATIONAL_DUPLICATE_TEXT,
+                409,
             )
 
     if form.get_setting("access_codes") and not preview:
@@ -530,10 +557,12 @@ def national_verify(
 
     problem = national_problem(form, code)
     if problem:
-        return fail(problem)
+        return closed_page(request, form, INELIGIBLE_HEADING, problem, 403)
 
     if national_used(db, form, code):
-        return fail(NATIONAL_DUPLICATE_TEXT, 409)
+        return closed_page(
+            request, form, DUPLICATE_HEADING, NATIONAL_DUPLICATE_TEXT, 409
+        )
 
     request.session[f"nid_{form.id}"] = code
     request.session[f"code_{form.id}"] = f"nid:{code}"
@@ -911,15 +940,8 @@ async def submit_form(
             return RedirectResponse(f"/f/{form.slug}", status_code=303)
         session_code = f"nid:{national}"
         if national_used(db, form, national):
-            return templates.TemplateResponse(
-                request=request,
-                name="closed.html",
-                context={
-                    "form": form,
-                    "reason": NATIONAL_DUPLICATE_TEXT,
-                    **theme_context(form),
-                },
-                status_code=409,
+            return closed_page(
+                request, form, DUPLICATE_HEADING, NATIONAL_DUPLICATE_TEXT, 409
             )
 
     form_data = await request.form()
@@ -930,11 +952,8 @@ async def submit_form(
     if form.get_setting("one_per_person"):
         duplicate = duplicate_reason(db, request, form, session_code, fingerprint)
         if duplicate:
-            return templates.TemplateResponse(
-                request=request,
-                name="closed.html",
-                context={"form": form, "reason": duplicate, **theme_context(form)},
-                status_code=409,
+            return closed_page(
+                request, form, DUPLICATE_HEADING, duplicate, 409
             )
     # A verified national code is a firm identity even when the "one response"
     # switch is off: the same code may never answer twice.
@@ -1100,12 +1119,7 @@ async def submit_form(
         # A simultaneous submit from the same person slipped past the check;
         # the unique index on (form_id, respondent_key) is the final guard.
         db.rollback()
-        return templates.TemplateResponse(
-            request=request,
-            name="closed.html",
-            context={"form": form, "reason": DUPLICATE_TEXT, **theme_context(form)},
-            status_code=409,
-        )
+        return closed_page(request, form, DUPLICATE_HEADING, DUPLICATE_TEXT, 409)
     db.refresh(response)
     request.session[f"last_response_{form.id}"] = response.id
 

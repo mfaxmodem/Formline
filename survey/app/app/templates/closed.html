@@ -2,7 +2,7 @@
 {% block title %}غیرفعال | {{ form.title }}{% endblock %}
 {% block content %}
 <div class="card public-card center">
-  <h1 class="h1">این پرسش‌نامه در دسترس نیست</h1>
+  <h1 class="h1">{{ heading or 'این پرسش‌نامه در دسترس نیست' }}</h1>
   <p class="muted">{{ reason or 'این پرسش‌نامه فعال نیست.' }}</p>
   <p class="muted small">«{{ form.title }}» — در صورت نیاز با برگزارکنندهٔ نظرسنجی تماس بگیرید.</p>
 </div>
