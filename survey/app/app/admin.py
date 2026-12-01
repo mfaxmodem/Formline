@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from . import sms
+from . import guard, sms
 from .database import get_db
 from .helpers import (
     LOGIC_OPS,
@@ -125,6 +125,20 @@ def get_form_or_404(db: Session, form_id: int) -> FormModel:
     return form
 
 
+def can_view(user: User, form: FormModel) -> bool:
+    """Admins and viewers see every form; designers only their own."""
+    if user.role in ("admin", "viewer"):
+        return True
+    return form.owner_id in (None, user.id)
+
+
+def visible_form(db: Session, user: User, form_id: int) -> FormModel:
+    form = get_form_or_404(db, form_id)
+    if not can_view(user, form):
+        raise HTTPException(status_code=403, detail="این پرسش‌نامه در اختیار شما نیست")
+    return form
+
+
 def editable_form(db: Session, user: User, form_id: int) -> FormModel:
     form = get_form_or_404(db, form_id)
     if not can_edit(user, form):
@@ -231,11 +245,22 @@ def login_submit(
 ):
     if not password_login_allowed(request):
         return RedirectResponse("/login/sms", status_code=303)
+    client = guard.client_ip(request) or "unknown"
+    limit_keys = [f"ip:{client}", f"user:{username.strip().lower()}"]
+    if not all(guard.LOGIN_LIMITER.allow(key) for key in limit_keys):
+        return templates_response(
+            request,
+            "login.html",
+            {"error": "تلاش‌های ورود بیش از حد مجاز بود؛ چند دقیقه بعد دوباره امتحان کنید."},
+            429,
+        )
     user = db.query(User).filter(User.username == username.strip()).first()
     if not user or not user.is_active or not verify_password(password, user.password_hash):
         return templates_response(
             request, "login.html", {"error": "نام کاربری یا رمز عبور درست نیست."}, 400
         )
+    for key in limit_keys:
+        guard.LOGIN_LIMITER.reset(key)
     if user.totp_secret:
         request.session["pending_uid"] = user.id
         return RedirectResponse("/login/2fa", status_code=303)
@@ -258,10 +283,19 @@ def login_2fa_submit(
     user = db.get(User, uid) if uid else None
     if user is None:
         return RedirectResponse("/login", status_code=303)
+    limit_key = f"totp:{user.id}"
+    if not guard.TOTP_LIMITER.allow(limit_key):
+        return templates_response(
+            request,
+            "login_2fa.html",
+            {"error": "تلاش‌های بیش از حد مجاز؛ چند دقیقه بعد دوباره امتحان کنید."},
+            429,
+        )
     if not verify_totp(user.totp_secret or "", code):
         return templates_response(
             request, "login_2fa.html", {"error": "کد دو مرحله‌ای درست نیست."}, 400
         )
+    guard.TOTP_LIMITER.reset(limit_key)
     request.session.pop("pending_uid", None)
     request.session["uid"] = user.id
     return RedirectResponse("/", status_code=303)
@@ -277,10 +311,8 @@ def logout(request: Request):
 
 
 def request_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else ""
+    """Client address, taken from a forwarding header only behind a trusted proxy."""
+    return guard.client_ip(request)
 
 
 def password_login_allowed(request: Request) -> bool:
@@ -711,7 +743,7 @@ def delete_form(form_id: int, request: Request, db: Session = Depends(get_db)):
 @router.get("/forms/{form_id}")
 def builder(form_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    form = visible_form(db, user, form_id)
     return templates_response(
         request,
         "builder.html",
@@ -1121,7 +1153,7 @@ async def import_questions(
 @router.get("/forms/{form_id}/codes")
 def codes_page(form_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    form = visible_form(db, user, form_id)
     codes = (
         db.query(AccessCode)
         .filter(AccessCode.form_id == form.id)
@@ -1166,6 +1198,7 @@ def delete_code(code_id: int, request: Request, db: Session = Depends(get_db)):
     code = db.get(AccessCode, code_id)
     if code is None:
         raise HTTPException(status_code=404, detail="کد یافت نشد")
+    editable_form(db, user, code.form_id)
     form_id = code.form_id
     db.delete(code)
     db.commit()
@@ -1174,8 +1207,8 @@ def delete_code(code_id: int, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/forms/{form_id}/codes.csv")
 def export_codes(form_id: int, request: Request, db: Session = Depends(get_db)):
-    require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    user = require_user(request, db)
+    form = visible_form(db, user, form_id)
     codes = db.query(AccessCode).filter(AccessCode.form_id == form.id).all()
     buffer = io.StringIO()
     writer = csv.writer(buffer)
@@ -1204,7 +1237,7 @@ def export_codes(form_id: int, request: Request, db: Session = Depends(get_db)):
 @router.get("/forms/{form_id}/embed")
 def embed_page(form_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    form = visible_form(db, user, form_id)
     public_url = f"{BASE_URL}/f/{form.slug}"
     return templates_response(
         request,
@@ -1215,8 +1248,8 @@ def embed_page(form_id: int, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/forms/{form_id}/qr.png")
 def qr_png(form_id: int, request: Request, db: Session = Depends(get_db)):
-    require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    user = require_user(request, db)
+    form = visible_form(db, user, form_id)
     import qrcode
 
     image = qrcode.make(f"{BASE_URL}/f/{form.slug}")
@@ -1241,6 +1274,7 @@ def delete_share(share_id: int, request: Request, db: Session = Depends(get_db))
     share = db.get(ShareLink, share_id)
     if share is None:
         raise HTTPException(status_code=404, detail="لینک یافت نشد")
+    editable_form(db, user, share.form_id)
     form_id = share.form_id
     db.delete(share)
     db.commit()
@@ -1253,7 +1287,7 @@ def delete_share(share_id: int, request: Request, db: Session = Depends(get_db))
 @router.get("/forms/{form_id}/api")
 def api_page(form_id: int, request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    form = visible_form(db, user, form_id)
     tokens = db.query(ApiToken).filter(ApiToken.form_id == form.id).all()
     return templates_response(
         request,
@@ -1277,6 +1311,7 @@ def delete_token(token_id: int, request: Request, db: Session = Depends(get_db))
     token = db.get(ApiToken, token_id)
     if token is None:
         raise HTTPException(status_code=404, detail="توکن یافت نشد")
+    editable_form(db, user, token.form_id)
     form_id = token.form_id or 0
     db.delete(token)
     db.commit()
@@ -1545,7 +1580,7 @@ def results(
     db: Session = Depends(get_db),
 ):
     user = require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    form = visible_form(db, user, form_id)
     responses = load_responses(db, form, date_from, date_to, q)
     visits = db.query(func.count(Visit.id)).filter(Visit.form_id == form.id).scalar() or 0
     view = build_view(form, responses)
@@ -1577,7 +1612,7 @@ def response_detail(response_id: int, request: Request, db: Session = Depends(ge
     response = db.get(Response, response_id)
     if response is None:
         raise HTTPException(status_code=404, detail="پاسخ یافت نشد")
-    form = get_form_or_404(db, response.form_id)
+    form = visible_form(db, user, response.form_id)
     return templates_response(
         request,
         "response_detail.html",
@@ -1603,6 +1638,7 @@ def add_tag(
     response = db.get(Response, response_id)
     if response is None:
         raise HTTPException(status_code=404, detail="پاسخ یافت نشد")
+    visible_form(db, user, response.form_id)
     if user.role != "viewer" and label.strip():
         db.add(Tag(response_id=response.id, label=label.strip(), author=user.username))
         db.commit()
@@ -1615,6 +1651,10 @@ def delete_tag(tag_id: int, request: Request, db: Session = Depends(get_db)):
     tag = db.get(Tag, tag_id)
     if tag is None:
         raise HTTPException(status_code=404, detail="برچسب یافت نشد")
+    response = db.get(Response, tag.response_id)
+    if response is None:
+        raise HTTPException(status_code=404, detail="پاسخ یافت نشد")
+    visible_form(db, user, response.form_id)
     response_id = tag.response_id
     if user.role != "viewer":
         db.delete(tag)
@@ -1633,6 +1673,7 @@ def add_comment(
     response = db.get(Response, response_id)
     if response is None:
         raise HTTPException(status_code=404, detail="پاسخ یافت نشد")
+    visible_form(db, user, response.form_id)
     if user.role != "viewer" and body.strip():
         db.add(Comment(response_id=response.id, body=body.strip(), author=user.username))
         db.commit()
@@ -1644,8 +1685,8 @@ def add_comment(
 
 @router.get("/forms/{form_id}/export.csv")
 def export_csv(form_id: int, request: Request, db: Session = Depends(get_db)):
-    require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    user = require_user(request, db)
+    form = visible_form(db, user, form_id)
     responses = (
         db.query(Response)
         .filter(Response.form_id == form.id)
@@ -1681,8 +1722,8 @@ def export_csv(form_id: int, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/forms/{form_id}/export.xlsx")
 def export_xlsx(form_id: int, request: Request, db: Session = Depends(get_db)):
-    require_user(request, db)
-    form = get_form_or_404(db, form_id)
+    user = require_user(request, db)
+    form = visible_form(db, user, form_id)
     from openpyxl import Workbook
 
     responses = (

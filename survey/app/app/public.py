@@ -27,7 +27,7 @@ from .helpers import (
     pipe_text,
     score_answers,
 )
-from . import sms
+from . import guard, sms
 from .models import AccessCode, Form as FormModel, OtpCode, Question, Response, Visit
 from .templating import templates
 
@@ -631,10 +631,45 @@ def thanks(slug: str, request: Request, db: Session = Depends(get_db)):
 # ------------------------------------------------------------------- upload
 
 
+# Attachments a respondent may upload. The extension is the only thing the
+# server trusts, and anything outside this list is rejected before it is stored.
+ANSWER_EXTENSIONS = {
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".doc",
+    ".docx",
+    ".xls",
+    ".xlsx",
+    ".ppt",
+    ".pptx",
+    ".csv",
+    ".txt",
+    ".zip",
+    ".rar",
+    ".7z",
+    ".mp3",
+    ".mp4",
+    ".mov",
+}
+ANSWER_HARD_LIMIT = 40 * 1024 * 1024
+
+
 def save_upload(form: FormModel, question: Question, upload: UploadFile) -> dict:
     folder = os.path.join(UPLOAD_DIR, str(form.id))
     os.makedirs(folder, exist_ok=True)
-    extension = os.path.splitext(upload.filename or "")[1][:10]
+    extension = os.path.splitext(upload.filename or "")[1].lower()[:10]
+    if extension not in ANSWER_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="پسوند این فایل برای پیوست مجاز نیست")
+    try:
+        wanted_mb = int(question.cfg("max_mb", 5) or 5)
+    except (TypeError, ValueError):
+        wanted_mb = 5
+    limit = max(1, min(wanted_mb, 40)) * 1024 * 1024
+    limit = min(limit, ANSWER_HARD_LIMIT)
     token = secrets.token_hex(12)
     path = os.path.join(folder, f"{token}{extension}")
     size = 0
@@ -644,7 +679,17 @@ def save_upload(form: FormModel, question: Question, upload: UploadFile) -> dict
             if not chunk:
                 break
             size += len(chunk)
+            if size > limit:
+                handle.close()
+                os.remove(path)
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"حجم فایل بیشتر از {limit // (1024 * 1024)} مگابایت است",
+                )
             handle.write(chunk)
+    if size == 0:
+        os.remove(path)
+        raise HTTPException(status_code=400, detail="فایل خالی است")
     return {
         "name": upload.filename or f"{token}{extension}",
         "path": f"{form.id}/{token}{extension}",
@@ -990,7 +1035,12 @@ def serve_media(form_id: int, name: str):
     if not os.path.isfile(path):
         raise HTTPException(status_code=404, detail="تصویر یافت نشد")
     return FileResponse(
-        path, media_type=mime, headers={"Cache-Control": "public, max-age=86400"}
+        path,
+        media_type=mime,
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 
@@ -998,18 +1048,31 @@ def serve_media(form_id: int, name: str):
 def serve_file(
     form_id: int, name: str, request: Request, db: Session = Depends(get_db)
 ):
-    from .admin import current_user
+    from .admin import current_user, get_form_or_404
 
-    if current_user(request, db) is None:
+    user = current_user(request, db)
+    if user is None:
         raise HTTPException(status_code=403, detail="دسترسی ندارید")
+    form = get_form_or_404(db, form_id)
+    # A designer may only fetch attachments of forms they can edit; viewers and
+    # admins keep read access to every form they can already list.
+    if user.role == "designer" and form.owner_id not in (None, user.id):
+        raise HTTPException(status_code=403, detail="این پرسش‌نامه در اختیار شما نیست")
     safe = os.path.basename(name)
+    if safe != name:
+        raise HTTPException(status_code=404, detail="فایل یافت نشد")
+    extension = os.path.splitext(safe)[1].lower()
     path = os.path.join(UPLOAD_DIR, str(form_id), safe)
     if not os.path.isfile(path):
         raise HTTPException(status_code=404, detail="فایل یافت نشد")
-    guess = "image/png" if safe.endswith(".png") else "application/octet-stream"
+    guess = "image/png" if extension == ".png" else "application/octet-stream"
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+    if extension not in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+        # Anything else is downloaded, never rendered in the app's origin.
+        headers["Content-Disposition"] = f'attachment; filename="{safe}"'
     from fastapi.responses import FileResponse
 
-    return FileResponse(path, media_type=guess)
+    return FileResponse(path, media_type=guess, headers=headers)
 
 
 # ------------------------------------------------------------ shared results

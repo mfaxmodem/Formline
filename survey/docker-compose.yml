@@ -35,6 +35,10 @@ services:
       DATA_DIR: /data
       TZ: Asia/Tehran
       LOGIN_MODE: ${LOGIN_MODE:-sms}
+      # The edge below rewrites X-Forwarded-For, so the app may trust it for the
+      # real client address (OTP limits, password-login break-glass).
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-0}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-0}
       GATEWAY_URL: http://gateway:8080
       GATEWAY_TOKEN: ${GATEWAY_TOKEN:-}
       OTP_TTL_SECONDS: ${OTP_TTL_SECONDS:-120}

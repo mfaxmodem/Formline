@@ -5,6 +5,10 @@
 #   docker compose -f docker-compose.yml -f docker-compose.proxy.yml up -d --build
 services:
   edge:
+    # This variant restores the real client IP from the trusted proxy's
+    # X-Forwarded-For; the base config (direct exposure) never trusts it.
+    volumes: !override
+      - ./edge/nginx.proxy.conf:/etc/nginx/nginx.conf:ro
     ports: !override
       - "127.0.0.1:18090:8080"
     networks:

@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
-from . import admin, api, public
+from . import admin, api, guard, public
 from .database import SessionLocal, engine, init_db
 from .models import User
 from .security import AuthRequired, hash_password
@@ -45,7 +45,17 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="پرسش‌نامه‌ساز سازمانی", lifespan=lifespan)
+# The interactive API docs are an internal convenience, not a public endpoint:
+# they stay off unless ENABLE_API_DOCS=1 is set explicitly.
+API_DOCS = (os.getenv("ENABLE_API_DOCS", "0") or "").strip() == "1"
+
+app = FastAPI(
+    title="پرسش‌نامه‌ساز سازمانی",
+    lifespan=lifespan,
+    docs_url="/docs" if API_DOCS else None,
+    redoc_url="/redoc" if API_DOCS else None,
+    openapi_url="/openapi.json" if API_DOCS else None,
+)
 
 app.add_middleware(
     SessionMiddleware,
@@ -53,7 +63,25 @@ app.add_middleware(
     session_cookie="survey_session",
     max_age=60 * 60 * 24 * 7,
     same_site="lax",
+    https_only=guard.BASE_URL.startswith("https://"),
 )
+
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    """Same-origin check for writes plus security headers on every response."""
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and not guard.same_origin(
+        request
+    ):
+        return JSONResponse({"detail": "درخواست از مبدأ نامعتبر رد شد"}, status_code=403)
+    response = await call_next(request)
+    for name, value in guard.security_headers(request.url.path).items():
+        response.headers.setdefault(name, value)
+    if guard.BASE_URL.startswith("https://"):
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
 
 app.mount(
     "/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static"

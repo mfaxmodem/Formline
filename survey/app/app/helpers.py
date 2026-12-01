@@ -78,7 +78,9 @@ def rich_text(value) -> Markup:
 
     def link(match):
         label, url = match.group(1), match.group(2)
-        if not re.match(r"^(https?://|/)", url):
+        # Absolute http(s) or a same-origin path; "//host" would silently leave
+        # the site, so it is rejected too.
+        if not re.match(r"^(https?://|/(?!/))", url):
             return label
         return (
             f'<a href="{url}" target="_blank" rel="noopener noreferrer">{label}</a>'
