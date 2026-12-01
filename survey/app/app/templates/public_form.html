@@ -51,7 +51,10 @@
           {% if media.endswith('.mp4') or media.endswith('.m4v') or media.endswith('.webm') or media.endswith('.ogv') or media.endswith('.mov') %}
           <video class="q-media" src="{{ media }}" controls preload="metadata" playsinline></video>
           {% else %}
-          <img class="q-media" src="{{ media }}" alt="">
+          <button type="button" class="q-media-zoom" data-zoom-src="{{ media }}" aria-label="نمایش بزرگ تصویر سؤال">
+            <img class="q-media" src="{{ media }}" alt="تصویر سؤال">
+            <span class="q-media-hint" aria-hidden="true">برای بزرگ‌نمایی لمس کنید</span>
+          </button>
           {% endif %}
         {% endif %}
 
@@ -222,6 +225,16 @@
   <button class="btn btn-primary btn-block" type="submit" id="submitBtn">ثبت پاسخ</button>
   {% endif %}
 </form>
+
+<div class="zoom-overlay" id="zoomOverlay" hidden role="dialog" aria-modal="true" aria-label="تصویر سؤال">
+  <div class="zoom-toolbar">
+    <button type="button" class="zoom-btn" data-zoom-out aria-label="کوچک‌تر">−</button>
+    <button type="button" class="zoom-btn" data-zoom-in aria-label="بزرگ‌تر">+</button>
+    <button type="button" class="zoom-btn" data-zoom-reset>بازنشانی</button>
+    <button type="button" class="zoom-btn zoom-close" data-zoom-close aria-label="بستن">بستن</button>
+  </div>
+  <img id="zoomImage" alt="تصویر سؤال">
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ static_url('form.js') }}"></script>

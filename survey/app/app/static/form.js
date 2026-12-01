@@ -459,4 +459,121 @@
   } else {
     applyLogic();
   }
+
+  /* ---------------------------------------------------------- media zoom */
+
+  var overlay = document.getElementById("zoomOverlay");
+  var zoomImg = document.getElementById("zoomImage");
+
+  if (overlay && zoomImg) {
+    var scale = 1;
+    var tx = 0;
+    var ty = 0;
+    var pinchStart = 0;
+    var pinchScale = 1;
+    var dragX = 0;
+    var dragY = 0;
+    var lastTap = 0;
+
+    function render() {
+      zoomImg.style.transform =
+        "translate(" + tx + "px, " + ty + "px) scale(" + scale + ")";
+    }
+
+    function zoomBy(factor) {
+      scale = Math.min(6, Math.max(1, scale * factor));
+      if (scale === 1) { tx = 0; ty = 0; }
+      render();
+    }
+
+    function resetZoom() {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      render();
+    }
+
+    function openZoom(src) {
+      zoomImg.src = src;
+      overlay.hidden = false;
+      document.body.style.overflow = "hidden";
+      resetZoom();
+    }
+
+    function closeZoom() {
+      overlay.hidden = true;
+      document.body.style.overflow = "";
+      zoomImg.removeAttribute("src");
+    }
+
+    document.addEventListener("click", function (event) {
+      var trigger = event.target.closest("[data-zoom-src]");
+      if (!trigger) return;
+      event.preventDefault();
+      openZoom(trigger.getAttribute("data-zoom-src"));
+    });
+
+    overlay.addEventListener("click", function (event) {
+      if (event.target === overlay) { closeZoom(); return; }
+      var button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-zoom-in")) zoomBy(1.5);
+      else if (button.hasAttribute("data-zoom-out")) zoomBy(1 / 1.5);
+      else if (button.hasAttribute("data-zoom-reset")) resetZoom();
+      else if (button.hasAttribute("data-zoom-close")) closeZoom();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (overlay.hidden) return;
+      if (event.key === "Escape") closeZoom();
+      else if (event.key === "+" || event.key === "=") zoomBy(1.5);
+      else if (event.key === "-") zoomBy(1 / 1.5);
+    });
+
+    function touchDistance(touches) {
+      var dx = touches[0].clientX - touches[1].clientX;
+      var dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    overlay.addEventListener(
+      "touchstart",
+      function (event) {
+        if (event.touches.length === 2) {
+          pinchStart = touchDistance(event.touches);
+          pinchScale = scale;
+        } else if (event.touches.length === 1 && scale > 1) {
+          dragX = event.touches[0].clientX - tx;
+          dragY = event.touches[0].clientY - ty;
+        }
+        var now = Date.now();
+        if (now - lastTap < 300) {
+          if (scale > 1) resetZoom();
+          else { scale = 2.5; render(); }
+          lastTap = 0;
+        } else {
+          lastTap = now;
+        }
+      },
+      { passive: true }
+    );
+
+    overlay.addEventListener(
+      "touchmove",
+      function (event) {
+        if (event.touches.length === 2 && pinchStart) {
+          event.preventDefault();
+          scale = Math.min(6, Math.max(1, pinchScale * (touchDistance(event.touches) / pinchStart)));
+          if (scale === 1) { tx = 0; ty = 0; }
+          render();
+        } else if (event.touches.length === 1 && scale > 1) {
+          event.preventDefault();
+          tx = event.touches[0].clientX - dragX;
+          ty = event.touches[0].clientY - dragY;
+          render();
+        }
+      },
+      { passive: false }
+    );
+  }
 })();
