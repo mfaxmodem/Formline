@@ -1097,7 +1097,10 @@ def update_question(
     )
 
     db.commit()
-    return RedirectResponse(f"/forms/{question.form_id}", status_code=303)
+    # Return to the same card, still open, so editing keeps its place.
+    return RedirectResponse(
+        f"/forms/{question.form_id}?saved=1#q{question_id}", status_code=303
+    )
 
 
 @router.post("/questions/{question_id}/delete")

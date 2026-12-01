@@ -129,22 +129,34 @@
     if (event.target === list) clearMarker();
   });
 
-  // A create postback lands here with ?new=<id>: jump to that card and flash it.
+  // Cards start folded; open the one a postback points at.
+  function focusQuestion(id, flash) {
+    var card = list.querySelector('[data-qid="' + id + '"]');
+    if (!card) return;
+    var box = card.querySelector("details");
+    if (box) box.open = true;
+    if (flash) {
+      card.classList.add("is-new");
+      window.setTimeout(function () {
+        card.classList.remove("is-new");
+      }, 2600);
+    }
+    card.scrollIntoView({ block: "center" });
+  }
+
+  // A create postback lands here with ?new=<id>; saving lands on #q<id>.
   function focusNewQuestion() {
     var params = new URLSearchParams(window.location.search);
     var newId = params.get("new");
-    if (!newId) return;
-    var fresh = list.querySelector('[data-qid="' + newId + '"]');
-    if (fresh) {
-      fresh.classList.add("is-new");
-      fresh.scrollIntoView({ block: "center" });
-      window.setTimeout(function () {
-        fresh.classList.remove("is-new");
-      }, 2600);
+    if (newId) {
+      focusQuestion(newId, true);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+      return;
     }
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState({}, "", window.location.pathname);
-    }
+    var match = (window.location.hash || "").match(/^#q(\d+)$/);
+    if (match) focusQuestion(match[1], false);
   }
 
   list.addEventListener("drop", function (event) {

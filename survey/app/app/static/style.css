@@ -1035,14 +1035,43 @@ select.compact {
 .question {
   padding: 18px 20px;
 }
+.q-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.q-details > summary::-webkit-details-marker {
+  display: none;
+}
 .q-head {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.q-head:hover {
+  color: var(--primary-strong);
+}
+.q-details[open] > .q-head {
   margin-bottom: 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
+}
+.q-head::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 4px;
+  border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.q-details[open] > .q-head::before {
+  transform: rotate(-135deg);
 }
 .question .stack {
   gap: 10px;

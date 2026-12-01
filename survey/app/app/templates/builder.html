@@ -255,7 +255,8 @@
 <div class="q-list" id="qList" data-form="{{ form.id }}">
 {% for q in form.questions %}
 <article class="card question" id="q{{ q.id }}" data-qid="{{ q.id }}">
-  <div class="q-head">
+  <details class="q-details">
+  <summary class="q-head">
     {% if not readonly %}<button class="drag-handle" type="button" aria-label="کشیدن برای جابه‌جایی" title="برای جابه‌جایی بکشید">⠿</button>{% endif %}
     <span class="badge">{{ types.get(q.qtype, q.qtype) }}</span>
     <span class="muted small">سؤال {{ loop.index|fa }}</span>
@@ -268,7 +269,7 @@
     <form method="post" action="/questions/{{ q.id }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm" type="submit" aria-label="انتقال به پایین" title="انتقال به پایین"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></form>
     <form method="post" action="/questions/{{ q.id }}/delete" class="inline" onsubmit="return confirm('این سؤال حذف شود؟')"><button class="btn btn-sm btn-danger" type="submit">حذف</button></form>
     {% endif %}
-  </div>
+  </summary>
 
   <form class="stack" method="post" action="/questions/{{ q.id }}/update" enctype="multipart/form-data">
     <label>متن سؤال<input name="title" value="{{ q.title }}" required {% if readonly %}disabled{% endif %}></label>
@@ -406,6 +407,7 @@
     </div>
     {% endif %}
   </form>
+  </details>
 </article>
 {% endfor %}
 </div>
