@@ -1813,9 +1813,18 @@ video.q-media,
     grid-template-columns: 1fr;
     max-width: 440px;
   }
-  /* One card only: the marketing panel must not stack above the form. */
+  /* One card only: the panel shrinks to its banner so phones keep the mark
+     without stacking the whole marketing column above the form. */
   .auth-aside {
+    padding: 0;
+  }
+  .auth-aside-body {
     display: none;
+  }
+  .auth-logo {
+    width: 100%;
+    height: 190px;
+    object-fit: contain;
   }
   .auth-card {
     padding: 32px 24px;
@@ -1829,19 +1838,45 @@ video.q-media,
 @media (max-width: 640px) {
   .auth-wrap {
     padding: 16px 12px 76px;
+    padding-bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
     place-items: start center;
   }
   .auth-shell {
     border-radius: 16px;
     margin-top: 4px;
   }
+  .auth-logo {
+    height: 160px;
+  }
   .auth-card {
-    padding: 28px 20px;
+    padding: 26px 18px 30px;
+    gap: 12px;
+  }
+  /* 16px fields keep iOS from zooming the page when one is focused. */
+  .auth-card input,
+  .auth-card select {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .auth-card label,
+  .otp-label {
+    font-size: 14px;
+  }
+  .auth-card .btn {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .otp-boxes {
+    gap: 7px;
+  }
+  .auth-card .otp-box {
+    height: 50px;
+    font-size: 19px;
   }
   .auth-copyright {
-    bottom: 10px;
-    font-size: 11.5px;
-    line-height: 1.7;
+    bottom: 8px;
+    font-size: 11px;
+    line-height: 1.65;
   }
 }
 
