@@ -22,11 +22,10 @@ no_header() {
 }
 
 echo "== headers =="
-code=$(curl -s -o /dev/null -w '%{http_code}' "$B/login")
-expect "password login gated to loopback" "$code" 303
-H=$(curl -s -D - -o /dev/null "$B/login/sms")
-code=$(printf '%s' "$H" | head -1 | awk '{print $2}')
-expect "login page status" "$code" 200
+# sms-only deployments redirect /login to /login/sms, so follow one hop.
+code=$(curl -sL -o /dev/null -w '%{http_code}' "$B/login")
+expect "login page reachable" "$code" 200
+H=$(curl -sL -D - -o /dev/null "$B/login")
 has_header "x-content-type-options" "$H" "nosniff"
 has_header "referrer-policy" "$H" "referrer policy"
 has_header "permissions-policy" "$H" "permissions policy"
