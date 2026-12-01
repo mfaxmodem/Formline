@@ -1,41 +1,41 @@
-# Formline — سازمانی پرسش‌نامه‌ساز
+# فرم‌لاین — پرسش‌نامه‌ساز سازمانی
 
-A self-hosted, offline-first survey and form builder for organizations. Persian (RTL) UI, SMS one-time-code access for respondents, per-question analytics and Excel/CSV exports. Built to run on a single LAN server with no internet access at the application layer.
+پرسش‌نامه‌ساز و فرم‌ساز خودمیزبان برای سازمان‌ها؛ رابط کاربری فارسی و راست‌به‌چپ، ورود پاسخ‌دهنده با رمز یک‌بارمصرف پیامکی، تحلیل پاسخ‌ها به تفکیک سؤال و خروجی اکسل/CSV. برای اجرا روی یک سرور واحد در شبکهٔ داخلی طراحی شده و لایهٔ برنامه به اینترنت نیاز ندارد.
 
-فرم‌لاین/پرسش‌نامه‌ساز سازمانی، کاملاً خودمیزبان و مناسب شبکهٔ داخلی: طراحی پرسش‌نامه، انتشار با رمز پیامکی یا کد دسترسی، تحلیل پاسخ‌ها و خروجی اکسل، با رابط کاربری فارسی و راست‌به‌چپ.
-
-> This repository is a working deployment, not a hosted SaaS. Secrets (database password, session key, SMS provider key) live in `.env` and are never committed.
+> این مخزن یک استقرار واقعی است، نه سرویس ابری. کلیدها (رمز پایگاه‌داده، کلید امضای نشست، کلید سرویس پیامک) در فایل `.env` روی سرور می‌مانند و هرگز کامیت نمی‌شوند.
 
 ---
 
-## Features
+## امکانات
 
-**Questionnaire design**
-- 16 question types: short/long text, single & multi choice, dropdown, ranking, number, email, date (Jalali picker), rating, scale, slider, matrix, file upload, signature, section headings.
-- Rich text in titles, help text and options: `**bold**` and `[label](https://link)` (rendered safely, escaped first).
-- Image or video media per question (images ≤ 6 MB, videos ≤ 40 MB), plus per-option images mapped in order.
-- Full-width cover image per questionnaire.
-- Multi-condition branching: up to three rules combined with AND/OR (answered, not answered, equals, not equals, greater, less).
-- Per-group quotas: cap responses for each option of a choice question; full options disable themselves and are rejected server-side.
-- Conditional scoring key, exam mode, shuffle questions/options.
+**طراحی پرسش‌نامه**
+- ۱۶ نوع سؤال: متن کوتاه و بلند، تک‌گزینه‌ای و چندگزینه‌ای، لیست کشویی، اولویت‌دهی، عدد، ایمیل، تاریخ (تقویم شمسی)، طیفی، درجه‌بندی، اسلایدر، ماتریسی، آپلود فایل، امضا و سرصفحه/توضیح.
+- پالت آیکونی نوع سؤال در ستون راست با کشیدن و رها کردن: نوع سؤال را بکشید و در هر جای فهرست رها کنید، یا کارت‌ها را برای تغییر ترتیب جابه‌جا کنید. الگوهای آماده (نام، موبایل، کد ملی، تاریخ شمسی، ایمیل، کد پستی) هم در همان پالت هستند.
+- کارت هر سؤال جمع‌شدنی است و تنظیمات پرسش‌نامه هم یک کارت باز/بسته‌شدنی است تا فرم‌های بلند مدیریت‌پذیر بمانند.
+- متن غنی در عنوان، توضیح و گزینه‌ها: `**بولد**` و `[متن](https://link)` (ابتدا امن‌سازی و سپس رندر می‌شود).
+- رسانهٔ تصویری یا ویدیویی برای هر سؤال (تصویر تا ۶ مگابایت، ویدیو تا ۴۰ مگابایت) و تصویر جداگانه برای هر گزینه به ترتیب خطوط.
+- تصویر کاور تمام‌عرض برای هر پرسش‌نامه.
+- انشعاب چندشرطی: تا سه شرط با AND/OR (پاسخ داده شده، پاسخ داده نشده، برابر، نابرابر، بیشتر، کمتر).
+- سهمیهٔ هر گروه: سقف پاسخ برای هر گزینهٔ یک سؤال گزینه‌ای؛ گزینهٔ تکمیل‌شده غیرفعال می‌شود و ثبت پاسخ با آن در سرور رد می‌شود.
+- کلید نمرهٔ شرطی، حالت آزمون، درهم‌ریختن سؤال‌ها و گزینه‌ها.
 
-**Distribution & access**
-- Public link `/f/<slug>` with preview mode.
-- SMS one-time code gate: single card, six-box code input, autofill/paste, auto-submit.
-- Offline access codes (single use) and optional math captcha.
-- One response per person: verified phone for OTP forms, device fingerprint + cookie otherwise, unique index as final guard. The same rule applies to API submissions via `respondent_key`.
-- Start/end windows, total capacity, answer time limit, draft autosave and resume in the browser.
+**توزیع و دسترسی**
+- لینک عمومی `/f/<slug>` با حالت پیش‌نمایش.
+- دروازهٔ رمز یک‌بارمصرف پیامکی: کارت تک‌ستونه، ورودی شش‌خانه‌ای کد، چسباندن/تکمیل خودکار و ارسال خودکار.
+- کدهای دسترسی آفلاین (یک‌بارمصرف) و پرسش امنیتی ریاضی اختیاری.
+- یک پاسخ برای هر نفر: شمارهٔ تأییدشده برای فرم‌های پیامکی، در غیر این صورت شناسهٔ دستگاه + کوکی، و ایندکس یکتا به‌عنوان آخرین سد. همین قاعده برای ارسال از API با `respondent_key` هم اعمال می‌شود.
+- بازهٔ شروع/پایان، ظرفیت کل، محدودیت زمان پاسخ، ذخیرهٔ خودکار پیش‌نویس و ادامه در مرورگر.
 
-**Analysis & administration**
-- Per-question analytics: donut + bars for choices, ranking averages, numeric statistics, matrix tables, file lists, text answers.
-- Reports page: KPI tiles, per-questionnaire response bar chart, CSV and Excel exports (Jalali dates, UTF-8 BOM).
-- Response detail with tags and comments, share links for read-only results, webhooks on submit.
-- Roles: admin / designer / viewer, with ownership filtering.
-- Panel sign-in with SMS code (password login only as an operator break-glass on the server).
+**تحلیل و مدیریت**
+- تحلیل هر سؤال: نمودار دونات و میله‌ای برای گزینه‌ها، میانگین رتبه‌بندی، آمار عددی، جدول ماتریسی، فهرست فایل‌ها و پاسخ‌های متنی.
+- صفحهٔ گزارش‌ها: کارت‌های شاخص، نمودار میله‌ای پاسخ هر پرسش‌نامه، خروجی CSV و اکسل (تاریخ شمسی، UTF-8 با BOM).
+- جزئیات پاسخ با برچسب و یادداشت، لینک اشتراک فقط‌خواندنی نتایج، وبهوک هنگام ثبت.
+- نقش‌ها: مدیر / طراح / بیننده، با فیلتر مالکیت.
+- ورود به پنل با کد پیامکی (ورود با رمز فقط به‌صورت دسترسی اضطراری اپراتور از خود سرور).
 
 ---
 
-## Architecture
+## معماری
 
 ```
 edge (nginx, published :8090)
@@ -44,10 +44,10 @@ edge (nginx, published :8090)
       └── db (PostgreSQL 16, internal network only)
 ```
 
-- `web` is built from `survey/app` (FastAPI, SQLAlchemy 2, PostgreSQL).
-- The only container with internet egress is `gateway`; the app and database sit on an `internal: true` Docker network with no published database port.
-- Media uploads and the database use named Docker volumes; the edge proxy is stateless and read-only.
-- No CDN: fonts, CSS and JS are bundled and served locally.
+- سرویس `web` از `survey/app` ساخته می‌شود (FastAPI، SQLAlchemy 2، PostgreSQL).
+- تنها کانتینری که به اینترنت دسترسی دارد `gateway` است؛ برنامه و پایگاه‌داده روی شبکهٔ داخلی (`internal: true`) و بدون پورت منتشرشدهٔ پایگاه‌داده هستند.
+- فایل‌های رسانه و پایگاه‌داده روی والیوم‌های نام‌دار داکر می‌مانند؛ پروکسی لبه بدون حالت و فقط‌خواندنی است.
+- بدون CDN: فونت، CSS و JS به‌صورت محلی سرو می‌شوند.
 
 ```
 survey/
@@ -58,58 +58,59 @@ survey/
 ├── gateway/        egress worker for SMS + webhooks
 ├── edge/           nginx configuration
 ├── docker-compose.yml
+├── security.sh     security smoke checks (headers, CSRF, cookies, ...)
 └── smoke*.sh       end-to-end smoke scripts
 ```
 
 ---
 
-## Quick start
+## شروع سریع
 
-Requirements: Docker + Docker Compose, a Linux host on the LAN.
+پیش‌نیاز: Docker و Docker Compose روی یک سرور لینوکسی در شبکهٔ داخلی.
 
 ```bash
 git clone git@github.com:mfaxmodem/Formline.git
 cd Formline/survey
 
 cp .env.example .env
-# fill POSTGRES_PASSWORD, SECRET_KEY, ADMIN_PASSWORD and the SMS gateway values
+# مقادیر POSTGRES_PASSWORD، SECRET_KEY، ADMIN_PASSWORD و تنظیمات درگاه پیامک را پر کنید
 
 docker compose build
 docker compose up -d
 ```
 
-Open `http://<server-ip>:8090` and sign in with `ADMIN_USER` / `ADMIN_PASSWORD`. Then set the admin phone number in **حساب من** so SMS sign-in works, and switch `LOGIN_MODE=sms`.
+آدرس `http://<server-ip>:8090` را باز کنید و با `ADMIN_USER` / `ADMIN_PASSWORD` وارد شوید. سپس در **حساب من** شمارهٔ موبایل مدیر را ثبت کنید تا ورود پیامکی کار کند و `LOGIN_MODE=sms` را فعال کنید.
 
-`SECRET_KEY` signs sessions — generate a fresh value per deployment, for example:
+`SECRET_KEY` امضای نشست را تأمین می‌کند؛ برای هر استقرار یک مقدار تازه بسازید:
 
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Without IPPanel credentials the gateway can run in dry-run mode (`SMS_DRY_RUN=1`): codes are written to `docker compose logs gateway` instead of being sent.
+بدون کلید IPPanel هم درگاه می‌تواند در حالت آزمایشی اجرا شود (`SMS_DRY_RUN=1`): کدها به‌جای ارسال، در `docker compose logs gateway` نوشته می‌شوند.
 
-### Environment variables
+### متغیرهای محیطی
 
-| Variable | Required | Purpose |
+| متغیر | الزامی | کاربرد |
 | --- | --- | --- |
-| `POSTGRES_PASSWORD` | yes | Database password (also used in `DATABASE_URL`) |
-| `SECRET_KEY` | yes | Session signing key |
-| `ADMIN_PASSWORD` | yes | Initial admin password |
-| `BASE_URL` | no | Public origin used in links and QR codes |
-| `ADMIN_USER` | no | Initial admin username (default `admin`) |
-| `LOGIN_MODE` | no | `sms` (default) or `both` for password login |
-| `GATEWAY_TOKEN` | yes for SMS | Shared token between web and gateway |
-| `IPPANEL_API_KEY` | for real SMS | IPPanel API key (gateway container only) |
-| `IPPANEL_PATTERN_CODE`, `IPPANEL_SENDER`, `IPPANEL_PARAM_NAME` | for real SMS | SMS pattern settings |
-| `SMS_DRY_RUN` | no | `1` logs codes instead of sending |
-| `WEBHOOK_ALLOWED_HOSTS` | no | Comma-separated allowlist for webhook targets |
-| `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS`, `OTP_COOLDOWN_SECONDS`, `OTP_PER_HOUR` | no | OTP limits |
+| `POSTGRES_PASSWORD` | بله | رمز پایگاه‌داده (در `DATABASE_URL` هم استفاده می‌شود) |
+| `SECRET_KEY` | بله | کلید امضای نشست |
+| `ADMIN_PASSWORD` | بله | رمز اولیهٔ مدیر |
+| `BASE_URL` | خیر | آدرس عمومی برای لینک‌ها و کدهای QR |
+| `ADMIN_USER` | خیر | نام کاربری اولیهٔ مدیر (پیش‌فرض `admin`) |
+| `LOGIN_MODE` | خیر | `sms` (پیش‌فرض) یا `both` برای ورود با رمز |
+| `GATEWAY_TOKEN` | برای پیامک بله | توکن مشترک بین web و gateway |
+| `IPPANEL_API_KEY` | برای پیامک واقعی | کلید API پنل (فقط در کانتینر gateway) |
+| `IPPANEL_PATTERN_CODE`، `IPPANEL_SENDER`، `IPPANEL_PARAM_NAME` | برای پیامک واقعی | تنظیمات الگوی پیامک |
+| `SMS_DRY_RUN` | خیر | `1` یعنی کدها فقط در لاگ نوشته شوند |
+| `WEBHOOK_ALLOWED_HOSTS` | خیر | فهرست میزبان‌های مجاز وبهوک (با کاما) |
+| `OTP_TTL_SECONDS`، `OTP_MAX_ATTEMPTS`، `OTP_COOLDOWN_SECONDS`، `OTP_PER_HOUR` | خیر | محدودیت‌های رمز یک‌بارمصرف |
 
 ---
 
 ## API
 
-Token-protected JSON API under `/api/v1` (create tokens from the form's **API** page):
+API جیسون با توکن زیر `/api/v1` (توکن را از صفحهٔ **API** همان فرم بسازید):
 
 ```bash
 curl -H "Authorization: Bearer TOKEN" http://HOST:8090/api/v1/forms/<slug>
@@ -121,20 +122,21 @@ curl -X POST http://HOST:8090/api/v1/forms/<slug>/responses \
 curl -H "Authorization: Bearer TOKEN" http://HOST:8090/api/v1/forms/<slug>/results
 ```
 
-`respondent_key` is required when the form enforces one response per person; duplicates return `409`.
+اگر فرم قاعدهٔ «یک پاسخ برای هر نفر» داشته باشد، `respondent_key` الزامی است و پاسخ تکراری `409` برمی‌گرداند.
 
 ---
 
-## Security notes
+## نکات امنیتی
 
-- Keep `.env` on the server, mode `600`; never commit it. `.gitignore` blocks it, plus `.deploy/`, keys, logs and dev artifacts.
-- Rotate `SECRET_KEY` and `ADMIN_PASSWORD` before exposing the app beyond a trusted LAN.
-- The database is not published; the only public port is nginx on `8090`.
-- Responses are scoped by ownership/role; share links are read-only tokens.
-- Uploaded files are served through the app with extension allowlists (images and videos only for media).
+- فایل `.env` فقط روی سرور و با دسترسی `600` نگه داشته شود؛ هرگز کامیت نشود. `.gitignore` آن را همراه `.deploy/`، کلیدها، لاگ‌ها و فایل‌های توسعه مسدود می‌کند.
+- پیش از انتشار برنامه بیرون از شبکهٔ داخلی، `SECRET_KEY` و `ADMIN_PASSWORD` را تغییر دهید.
+- پایگاه‌داده پورت عمومی ندارد؛ تنها پورت عمومی nginx روی `8090` است.
+- پاسخ‌ها با مالکیت و نقش محدود می‌شوند؛ لینک‌های اشتراک فقط‌خواندنی‌اند.
+- فایل‌های بارگذاری‌شده از طریق برنامه و با فهرست سفید پسوند سرو می‌شوند (برای رسانه فقط تصویر و ویدیو).
+- تست‌های امنیتی را می‌توانید با `bash security.sh` از پوشهٔ `survey` اجرا کنید: هدرهای امنیتی، CSP، CSRF، منع TRACE، مسیرهای پیمایشی، دسترسی فایل‌ها، کوکی نشست و غیرفعال بودن مستندات API را بررسی می‌کند.
 
 ---
 
-## License
+## مجوز
 
-Internal project; contact the repository owner before redistribution.
+پروژهٔ داخلی؛ پیش از بازتوزیع با مالک مخزن هماهنگ کنید.
