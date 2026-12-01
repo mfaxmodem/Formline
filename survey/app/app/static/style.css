@@ -1021,12 +1021,19 @@ select.compact {
 
 /* ------------------------------------------------------------------ auth */
 
+/* Auth pages size themselves to the viewport, so the global page padding
+   (which would push them 86px past the fold and raise a scrollbar) is off. */
+.auth-body .container {
+  max-width: none;
+  padding: 0;
+}
+
 .auth-wrap {
   min-height: 100dvh;
   position: relative;
   display: grid;
   place-items: center;
-  padding: 32px 20px;
+  padding: 32px 20px 84px;
   background:
     radial-gradient(900px 420px at 85% -10%, #dff1ee 0%, rgba(223, 241, 238, 0) 60%),
     radial-gradient(700px 380px at 0% 110%, #e8f2f7 0%, rgba(232, 242, 247, 0) 60%),
@@ -1784,6 +1791,9 @@ video.q-media,
   .container {
     padding: 24px 20px 48px;
   }
+  .auth-body .container {
+    padding: 0;
+  }
   .auth-shell {
     grid-template-columns: 1fr;
     max-width: 440px;
@@ -1798,6 +1808,25 @@ video.q-media,
   .auth-card .otp-box {
     height: 52px;
     font-size: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-wrap {
+    padding: 16px 12px 76px;
+    place-items: start center;
+  }
+  .auth-shell {
+    border-radius: 16px;
+    margin-top: 4px;
+  }
+  .auth-card {
+    padding: 28px 20px;
+  }
+  .auth-copyright {
+    bottom: 10px;
+    font-size: 11.5px;
+    line-height: 1.7;
   }
 }
 

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{{ static_url('style.css') }}">
   <script src="{{ static_url('jalali.js') }}" defer></script>
 </head>
-<body class="{% if user is defined and user %}app{% endif %}">
+<body class="{% if user is defined and user %}app {% endif %}{% block body_class %}{% endblock %}">
 {% if user is defined and user %}
 <input type="checkbox" id="navToggle" class="nav-toggle" aria-label="نمایش منو">
 <header class="mobile-bar">
