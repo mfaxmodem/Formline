@@ -23,9 +23,11 @@ from .helpers import (
     NUMERIC_TYPES,
     answer_text,
     is_visible,
+    national_digits,
     pattern_error,
     pipe_text,
     score_answers,
+    valid_national_code,
 )
 from . import guard, sms
 from .models import AccessCode, Form as FormModel, OtpCode, Question, Response, Visit
@@ -71,6 +73,10 @@ def response_count(db: Session, form: FormModel) -> int:
 
 DEVICE_COOKIE_AGE = 60 * 60 * 24 * 365 * 2
 DUPLICATE_TEXT = "شما قبلاً به این پرسش‌نامه پاسخ داده‌اید."
+NATIONAL_DUPLICATE_TEXT = "این کد ملی قبلاً در این پرسش‌نامه شرکت کرده است."
+# National-code attempts, per client address: the list itself is secret, so
+# guessing must be slow even though the codes are only ten digits.
+NATIONAL_LIMITER = guard.RateLimiter(limit=20, window_seconds=600)
 
 
 def device_token(request: Request, form: FormModel) -> str:
@@ -106,6 +112,8 @@ def identity_for(
     """
     if session_code and session_code.startswith("otp:"):
         return f"otp:{session_code.split(':', 1)[1]}", ""
+    if session_code and session_code.startswith("nid:"):
+        return session_code, ""
     if session_code:
         return f"code:{session_code}", ""
     token = device_token(request, form)
@@ -217,17 +225,54 @@ def otp_sent_state(request: Request, form: FormModel) -> dict | None:
     }
 
 
-def gate_context(request: Request, form: FormModel, error: str | None = None) -> dict:
+def gate_context(
+    request: Request,
+    form: FormModel,
+    error: str | None = None,
+    mode: str | None = None,
+) -> dict:
     otp_mode = bool(form.get_setting("otp"))
+    chosen = mode or ("otp" if otp_mode else "code")
     return {
         "form": form,
-        "mode": "otp" if otp_mode else "code",
+        "mode": chosen,
         "error": error,
-        "sent": otp_sent_state(request, form) if otp_mode else None,
-        "sms_ready": sms.gateway_ready() if otp_mode else True,
-        "captcha": captcha_prompt(request) if form.get_setting("captcha") else "",
+        "sent": otp_sent_state(request, form) if chosen == "otp" else None,
+        "sms_ready": sms.gateway_ready() if chosen == "otp" else True,
+        "captcha": captcha_prompt(request)
+        if form.get_setting("captcha") and chosen != "national"
+        else "",
         **theme_context(form),
     }
+
+
+def national_gate_on(form: FormModel) -> bool:
+    return bool(form.get_setting("national_gate"))
+
+
+def national_problem(form: FormModel, code: str) -> str:
+    """Return a message when this national code may not answer, else ""."""
+    allowed = {str(item) for item in (form.get_setting("national_ids") or [])}
+    if not allowed:
+        return (
+            "فهرست کدهای ملی مجاز این پرسش‌نامه خالی است؛ "
+            "با مدیر پرسش‌نامه تماس بگیرید."
+        )
+    if code not in allowed:
+        return "این کد ملی در فهرست مجاز این پرسش‌نامه نیست."
+    return ""
+
+
+def national_used(db: Session, form: FormModel, code: str) -> bool:
+    return (
+        db.query(Response.id)
+        .filter(
+            Response.form_id == form.id,
+            Response.respondent_key == f"nid:{code}",
+        )
+        .first()
+        is not None
+    )
 
 
 def client_ip(request: Request) -> str:
@@ -348,6 +393,26 @@ def show_form(
                 request=request, name="gate.html", context=gate_context(request, form)
             )
 
+    if national_gate_on(form) and not preview:
+        verified = str(request.session.get(f"nid_{form.id}") or "")
+        if not verified:
+            return templates.TemplateResponse(
+                request=request,
+                name="gate.html",
+                context=gate_context(request, form, mode="national"),
+            )
+        request.session[f"code_{form.id}"] = f"nid:{verified}"
+        if national_used(db, form, verified):
+            return templates.TemplateResponse(
+                request=request,
+                name="closed.html",
+                context={
+                    "form": form,
+                    "reason": NATIONAL_DUPLICATE_TEXT,
+                    **theme_context(form),
+                },
+            )
+
     if form.get_setting("access_codes") and not preview:
         session_key = f"code_{form.id}"
         if code:
@@ -423,6 +488,57 @@ def submit_code(
             status_code=400,
         )
     request.session[f"code_{form.id}"] = record.code
+    return RedirectResponse(f"/f/{form.slug}", status_code=303)
+
+
+# ------------------------------------------------------------ national gate
+
+
+@router.post("/f/{slug}/national")
+def national_verify(
+    slug: str, request: Request, national: str = Form(""), db: Session = Depends(get_db)
+):
+    form = get_form_or_404(db, slug)
+    if not national_gate_on(form):
+        raise HTTPException(status_code=404, detail="این پرسش‌نامه بررسی کد ملی ندارد")
+
+    reason = closed_reason(form, response_count(db, form))
+    if reason:
+        return templates.TemplateResponse(
+            request=request,
+            name="closed.html",
+            context={"form": form, "reason": reason, **theme_context(form)},
+            status_code=400,
+        )
+
+    def fail(message: str, status_code: int = 400):
+        return templates.TemplateResponse(
+            request=request,
+            name="gate.html",
+            context=gate_context(request, form, message, mode="national"),
+            status_code=status_code,
+        )
+
+    if not NATIONAL_LIMITER.allow(f"nid:{client_ip(request)}"):
+        return fail(
+            "تلاش برای ثبت کد ملی زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید.", 429
+        )
+
+    code = national_digits(national)
+    if not valid_national_code(code):
+        return fail("کد ملی معتبر نیست؛ ۱۰ رقم آن را درست وارد کنید.")
+
+    problem = national_problem(form, code)
+    if problem:
+        return fail(problem)
+
+    if national_used(db, form, code):
+        return fail(NATIONAL_DUPLICATE_TEXT, 409)
+
+    request.session[f"nid_{form.id}"] = code
+    request.session[f"code_{form.id}"] = f"nid:{code}"
+    request.session.pop(f"otp_sent_{form.id}", None)
+    record_visit(request, form, db)
     return RedirectResponse(f"/f/{form.slug}", status_code=303)
 
 
@@ -788,6 +904,24 @@ async def submit_form(
     if (form.get_setting("access_codes") or form.get_setting("otp")) and not session_code:
         return RedirectResponse(f"/f/{form.slug}", status_code=303)
 
+    national = ""
+    if national_gate_on(form):
+        national = str(request.session.get(f"nid_{form.id}") or "")
+        if not national:
+            return RedirectResponse(f"/f/{form.slug}", status_code=303)
+        session_code = f"nid:{national}"
+        if national_used(db, form, national):
+            return templates.TemplateResponse(
+                request=request,
+                name="closed.html",
+                context={
+                    "form": form,
+                    "reason": NATIONAL_DUPLICATE_TEXT,
+                    **theme_context(form),
+                },
+                status_code=409,
+            )
+
     form_data = await request.form()
     questions = list(form.questions)
 
@@ -802,6 +936,9 @@ async def submit_form(
                 context={"form": form, "reason": duplicate, **theme_context(form)},
                 status_code=409,
             )
+    # A verified national code is a firm identity even when the "one response"
+    # switch is off: the same code may never answer twice.
+    if form.get_setting("one_per_person") or national:
         respondent_key, device_key = identity_for(request, form, fingerprint, session_code)
 
     if form.get_setting("captcha") and not captcha_ok(request, form_data.get("captcha") or ""):

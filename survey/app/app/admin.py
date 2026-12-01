@@ -25,7 +25,9 @@ from .helpers import (
     logic_rules,
     max_score,
     merge_options,
+    national_digits,
     parse_lines,
+    valid_national_code,
 )
 from .models import (
     AccessCode,
@@ -185,6 +187,13 @@ def apply_settings(form: FormModel, data: dict) -> None:
     settings["otp_pattern"] = (data.get("otp_pattern") or "").strip()
     settings["otp_sender"] = (data.get("otp_sender") or "").strip()
     settings["otp_param"] = (data.get("otp_param") or "").strip()
+    settings["national_gate"] = bool_of(data.get("national_gate"))
+    national_ids: list[str] = []
+    for chunk in re.split(r"[\s,;،]+", str(data.get("national_ids") or "")):
+        code = national_digits(chunk)
+        if valid_national_code(code) and code not in national_ids:
+            national_ids.append(code)
+    settings["national_ids"] = national_ids[:20000]
     settings["captcha"] = bool_of(data.get("captcha"))
     settings["one_per_page"] = bool_of(data.get("one_per_page"))
     settings["start_at"] = parse_dt(data.get("start_at"))

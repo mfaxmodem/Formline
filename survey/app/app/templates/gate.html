@@ -1,7 +1,19 @@
 {% extends "base_public.html" %}
-{% block title %}{% if mode == 'otp' %}ورود با پیامک{% else %}کد دسترسی{% endif %} | {{ form.title }}{% endblock %}
+{% block title %}{% if mode == 'otp' %}ورود با پیامک{% elif mode == 'national' %}کد ملی{% else %}کد دسترسی{% endif %} | {{ form.title }}{% endblock %}
 {% block content %}
-{% if mode == 'otp' %}
+{% if mode == 'national' %}
+<form class="card public-card center gate-card" method="post" action="/f/{{ form.slug }}/national">
+  <h1 class="h1">{{ form.title }}</h1>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <p class="muted">شمارهٔ موبایل شما تأیید شد. برای ادامه، کد ملی خود را وارد کنید.</p>
+  <label class="gate-label">کد ملی
+    <input name="national" dir="ltr" inputmode="numeric" pattern="[0-9]{10}" maxlength="10"
+           required autofocus autocomplete="off" placeholder="0012345678">
+  </label>
+  <button class="btn btn-primary btn-block" type="submit">تأیید و ادامه</button>
+  <p class="muted small">فقط کدهای ملی مجاز می‌توانند شرکت کنند و هر کد ملی فقط یک‌بار.</p>
+</form>
+{% elif mode == 'otp' %}
 <form class="card public-card center gate-card" method="post"
       action="{% if sent %}/f/{{ form.slug }}/otp/verify{% else %}/f/{{ form.slug }}/otp/send{% endif %}">
   <h1 class="h1">{{ form.title }}</h1>

@@ -149,6 +149,16 @@ def pipe_text(text: str, answers: dict, questions: list) -> str:
 # -------------------------------------------------------------- validation
 
 
+PERSIAN_DIGITS = str.maketrans(
+    "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"
+)
+
+
+def national_digits(value: str) -> str:
+    """Keep the digits of a national code typed on a Persian or Latin keyboard."""
+    return re.sub(r"\D", "", str(value or "").translate(PERSIAN_DIGITS))
+
+
 def valid_national_code(code: str) -> bool:
     if not code or len(code) != 10 or not code.isdigit():
         return False

@@ -112,6 +112,13 @@
         <label>نام متغیر رمز در الگو<input name="otp_param" value="{{ form.get_setting('otp_param') or '' }}" dir="ltr" placeholder="code"></label>
       </div>
       <p class="muted small">اگر «رمز پیامکی» فعال باشد، به‌جای کد دسترسی از پاسخ‌دهنده شمارهٔ موبایل گرفته و رمز ۶ رقمی پیامک می‌شود. کلید سرویس پیامک فقط روی کانتینر درگاه اینترنت (نه در این برنامه) نگهداری می‌شود.</p>
+      <div class="row checks">
+        <label class="checkbox"><input type="checkbox" name="national_gate" value="1" {% if form.get_setting('national_gate') %}checked{% endif %}> بررسی کد ملی پس از تأیید پیامکی</label>
+      </div>
+      <label>کدهای ملی مجاز (هر خط یک کد)
+        <textarea name="national_ids" rows="6" dir="ltr" placeholder="0012345678">{{ (form.get_setting('national_ids') or [])|join('&#10;') }}</textarea>
+      </label>
+      <p class="muted small">فقط کدهای این فهرست می‌توانند شرکت کنند و هر کد ملی فقط یک‌بار؛ فهرست خالی یعنی شرکت برای همه بسته است. کدهای نامعتبر هنگام ذخیره نادیده گرفته می‌شوند.</p>
     </details>
 
     <details class="settings-group">
