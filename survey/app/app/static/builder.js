@@ -129,6 +129,24 @@
     if (event.target === list) clearMarker();
   });
 
+  // A create postback lands here with ?new=<id>: jump to that card and flash it.
+  function focusNewQuestion() {
+    var params = new URLSearchParams(window.location.search);
+    var newId = params.get("new");
+    if (!newId) return;
+    var fresh = list.querySelector('[data-qid="' + newId + '"]');
+    if (fresh) {
+      fresh.classList.add("is-new");
+      fresh.scrollIntoView({ block: "center" });
+      window.setTimeout(function () {
+        fresh.classList.remove("is-new");
+      }, 2600);
+    }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }
+
   list.addEventListener("drop", function (event) {
     if (!dragging) return;
     event.preventDefault();
@@ -152,4 +170,6 @@
     orderInput.value = next.join(",");
     reorderForm.submit();
   });
+
+  focusNewQuestion();
 })();

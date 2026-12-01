@@ -984,7 +984,10 @@ def add_question(
             for index, item in enumerate(siblings, start=1):
                 item.position = index
             db.commit()
-    return RedirectResponse(f"/forms/{form.id}", status_code=303)
+    # Land on the question that was just dropped in, instead of the top of the page.
+    return RedirectResponse(
+        f"/forms/{form.id}?new={question.id}#q{question.id}", status_code=303
+    )
 
 
 @router.post("/questions/{question_id}/update")
@@ -1161,7 +1164,7 @@ def reorder_questions(
     for index, question_id in enumerate(wanted, start=1):
         by_id[question_id].position = index
     db.commit()
-    return RedirectResponse(f"/forms/{form.id}?saved=1", status_code=303)
+    return RedirectResponse(f"/forms/{form.id}?saved=1#qList", status_code=303)
 
 
 @router.post("/forms/{form_id}/import")

@@ -2120,6 +2120,42 @@ video.q-media,
   }
 }
 
+/* ------------------------------------------------ builder: focus mode */
+
+body.builder .sidebar,
+body.builder .nav-scrim,
+body.builder .mobile-bar,
+body.builder .nav-toggle {
+  display: none;
+}
+body.builder .app-main {
+  margin-inline-start: 0;
+}
+body.builder .container {
+  max-width: 1480px;
+  padding: 18px 26px 48px;
+}
+body.builder .page-head {
+  margin-bottom: 14px;
+}
+.question {
+  scroll-margin-top: 20px;
+}
+.question.is-new {
+  animation: question-flash 2.6s ease-out 1;
+}
+@keyframes question-flash {
+  0%,
+  70% {
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+  100% {
+    background: var(--surface);
+    box-shadow: none;
+  }
+}
+
 @media print {
   .sidebar,
   .mobile-bar,

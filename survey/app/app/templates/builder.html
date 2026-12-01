@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ form.title }} | طراحی{% endblock %}
+{% block body_class %}builder{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
@@ -250,7 +251,7 @@
 
 <div class="q-list" id="qList" data-form="{{ form.id }}">
 {% for q in form.questions %}
-<article class="card question" data-qid="{{ q.id }}">
+<article class="card question" id="q{{ q.id }}" data-qid="{{ q.id }}">
   <div class="q-head">
     {% if not readonly %}<button class="drag-handle" type="button" aria-label="کشیدن برای جابه‌جایی" title="برای جابه‌جایی بکشید">⠿</button>{% endif %}
     <span class="badge">{{ types.get(q.qtype, q.qtype) }}</span>
