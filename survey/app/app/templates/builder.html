@@ -117,9 +117,9 @@
     {% endif %}
   </div>
   <div class="stack cover-actions">
-    <form class="row" method="post" action="/forms/{{ form.id }}/cover" enctype="multipart/form-data">
+    <form class="cover-upload" method="post" action="/forms/{{ form.id }}/cover" enctype="multipart/form-data">
       <label>انتخاب تصویر<input type="file" name="cover_file" accept="image/png,image/jpeg,image/webp" required></label>
-      <div class="align-end"><button class="btn btn-sm" type="submit">بارگذاری کاور</button></div>
+      <button class="btn btn-sm" type="submit">بارگذاری کاور</button>
     </form>
     {% if form.get_setting('cover') %}
     <form method="post" action="/forms/{{ form.id }}/cover/delete">
@@ -129,8 +129,8 @@
   </div>
 </section>
 
-<section class="card">
-  <h2 class="h2">تنظیمات پرسش‌نامه</h2>
+<details class="card settings-card" open>
+  <summary class="settings-summary">تنظیمات پرسش‌نامه</summary>
   <form class="stack" method="post" action="/forms/{{ form.id }}/meta">
     <div class="row">
       <label class="grow">عنوان<input name="title" value="{{ form.title }}" required></label>
@@ -246,7 +246,7 @@
 
     <div class="row"><button class="btn btn-primary" type="submit">ذخیرهٔ تنظیمات</button></div>
   </form>
-</section>
+</details>
 {% endif %}
 
 <h2 class="h2 section-title">سؤال‌ها ({{ form.questions|length|fa }})</h2>

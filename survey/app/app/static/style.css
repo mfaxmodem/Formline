@@ -446,6 +446,46 @@ svg {
   padding: 22px;
   box-shadow: var(--shadow-xs);
 }
+
+/* Collapsible survey settings card */
+.settings-card {
+  padding: 0;
+}
+.settings-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 22px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  list-style: none;
+  border-radius: var(--radius-lg);
+}
+.settings-summary::-webkit-details-marker {
+  display: none;
+}
+.settings-summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.settings-card[open] > .settings-summary::after {
+  transform: rotate(-135deg);
+}
+.settings-summary:hover {
+  background: var(--surface-3);
+}
+.settings-card > form {
+  padding: 4px 22px 22px;
+}
 .card + .card,
 .card + .table-wrap,
 .table-wrap + .card,
@@ -1350,6 +1390,24 @@ video.q-media,
 .cover-actions {
   min-width: 260px;
   flex: 1;
+}
+.cover-upload {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cover-upload > label {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.cover-upload > label input {
+  width: 100%;
+}
+.cover-upload > .btn {
+  flex: none;
+  min-height: 42px;
+  white-space: nowrap;
 }
 .option-thumbs {
   display: flex;
