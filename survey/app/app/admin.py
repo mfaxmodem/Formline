@@ -1601,6 +1601,36 @@ def build_view(form: FormModel, responses: list[Response]) -> dict:
     }
 
 
+def national_report(form: FormModel, responses: list[Response]) -> dict | None:
+    """Allowlist against the submitted national codes, for the owner's report."""
+    if not form.get_setting("national_gate"):
+        return None
+    allowed = [str(code) for code in (form.get_setting("national_ids") or [])]
+    taken: dict[str, Response] = {}
+    for response in responses:
+        key = response.respondent_key or ""
+        if key.startswith("nid:"):
+            taken[key[4:]] = response
+    rows = []
+    for code in allowed:
+        response = taken.pop(code, None)
+        rows.append({"code": code, "response": response, "done": response is not None})
+    # Codes that answered but are no longer on the list (the list was edited).
+    for code, response in taken.items():
+        rows.append(
+            {"code": code, "response": response, "done": True, "extra": True}
+        )
+    done = sum(1 for row in rows if row["done"] and not row.get("extra"))
+    return {
+        "rows": rows,
+        "allowed": len(allowed),
+        "done": done,
+        "missing": max(len(allowed) - done, 0),
+        "extra": sum(1 for row in rows if row.get("extra")),
+        "rate": round(done * 100 / len(allowed), 1) if allowed else 0,
+    }
+
+
 @router.get("/forms/{form_id}/results")
 def results(
     form_id: int,
@@ -1615,6 +1645,9 @@ def results(
     responses = load_responses(db, form, date_from, date_to, q)
     visits = db.query(func.count(Visit.id)).filter(Visit.form_id == form.id).scalar() or 0
     view = build_view(form, responses)
+    # Coverage is measured over every response, not only the filtered ones.
+    all_responses = db.query(Response).filter(Response.form_id == form.id).all()
+    report = national_report(form, all_responses)
     shares = db.query(ShareLink).filter(ShareLink.form_id == form.id).all()
     completion = round(view["total"] * 100 / visits, 1) if visits else 0
     return templates_response(
@@ -1632,6 +1665,7 @@ def results(
             "answer_text": answer_text,
             "max_score": max_score([x for x in form.questions]),
             "types": TYPE_LABELS,
+            "national_report": report,
             **view,
         },
     )

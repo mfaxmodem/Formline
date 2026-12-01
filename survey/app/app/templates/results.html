@@ -52,6 +52,32 @@
   {% endif %}
 </div>
 
+{% if national_report %}
+<section class="card">
+  <h2 class="h2">شرکت‌کنندگان با کد ملی</h2>
+  <p class="muted small">
+    {{ national_report.done|fa }} از {{ national_report.allowed|fa }} کد ملی مجاز شرکت کرده‌اند ({{ national_report.rate|fa }}٪).
+    {% if national_report.missing %}هنوز {{ national_report.missing|fa }} نفر شرکت نکرده‌اند.{% else %}همهٔ کدهای مجاز شرکت کرده‌اند.{% endif %}
+    {% if national_report.extra %}{{ national_report.extra|fa }} پاسخ با کدی ثبت شده که دیگر در فهرست مجاز نیست.{% endif %}
+  </p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>کد ملی</th><th>وضعیت</th><th>زمان شرکت</th><th></th></tr></thead>
+      <tbody>
+        {% for row in national_report.rows %}
+        <tr>
+          <td><code dir="ltr">{{ row.code }}</code>{% if row.extra %} <span class="badge">خارج از فهرست</span>{% endif %}</td>
+          <td>{% if row.done %}<span class="badge badge-ok">شرکت کرده</span>{% else %}<span class="badge">شرکت نکرده</span>{% endif %}</td>
+          <td class="small muted">{% if row.response %}{{ row.response.submitted_at|jdate }}{% else %}—{% endif %}</td>
+          <td>{% if row.response %}<a class="btn btn-sm" href="/responses/{{ row.response.id }}">پاسخ</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 {% if not readonly %}
 <section class="card">
   <form class="row" method="get" action="/forms/{{ form.id }}/results">

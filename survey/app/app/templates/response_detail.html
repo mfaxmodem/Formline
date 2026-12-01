@@ -7,6 +7,7 @@
     <h1 class="h1">پاسخ شمارهٔ {{ response.id|fa }}</h1>
     <p class="muted small">{{ response.submitted_at|jdate }} · IP: {{ (response.meta or {}).get('ip', '') }}
       {% if (response.meta or {}).get('code') %} · کد دسترسی: <code dir="ltr">{{ response.meta.get('code') }}</code>{% endif %}
+      {% if response.respondent_key and response.respondent_key[:4] == 'nid:' %} · کد ملی: <code dir="ltr">{{ response.respondent_key[4:] }}</code>{% endif %}
     </p>
   </div>
   {% if response.score is not none %}
