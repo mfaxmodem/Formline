@@ -5,9 +5,8 @@
 <div class="auth-wrap">
   <div class="auth-shell">
     <section class="auth-aside">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a2 2 0 0 1 2 2v0h1a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1v0a2 2 0 0 1 2-2Z"/><path d="M9 5h6"/><path d="M8 12l2 2 4-4"/></svg>
-      </span>
+      <img class="auth-logo" src="{{ static_url('img/login-brand.webp') }}" width="1200" height="800" alt="نشان کمیته امداد امام خمینی">
+      <div class="auth-aside-body">
       <h1>پرسش‌نامه‌ساز سازمانی</h1>
       <p>ساخت، انتشار و تحلیل پرسش‌نامه‌ها روی شبکهٔ داخلی کمیته امداد امام خمینی.</p>
       <ul class="auth-points">
@@ -15,6 +14,7 @@
         <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> گزارش و نمودار در لحظه</li>
         <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> ورود با رمز یک‌بارمصرف پیامکی</li>
       </ul>
+      </div>
     </section>
     <form class="auth-card" method="post" action="/login">
       <h1 class="h1">ورود به پنل</h1>

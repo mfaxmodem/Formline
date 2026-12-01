@@ -5,9 +5,8 @@
 <div class="auth-wrap">
   <div class="auth-shell">
     <section class="auth-aside">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M10 18h4"/></svg>
-      </span>
+      <img class="auth-logo" src="{{ static_url('img/login-brand.webp') }}" width="1200" height="800" alt="نشان کمیته امداد امام خمینی">
+      <div class="auth-aside-body">
       <h1>ورود با رمز پیامکی</h1>
       <p>برای ورود به پنل، رمز یک‌بارمصرف به شمارهٔ موبایل ثبت‌شدهٔ شما ارسال می‌شود.</p>
       <ul class="auth-points">
@@ -15,6 +14,7 @@
         <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> کد یک‌بارمصرف با اعتبار دو دقیقه</li>
         <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> محدودیت تعداد تلاش و ارسال</li>
       </ul>
+      </div>
     </section>
 
     {% if phone %}

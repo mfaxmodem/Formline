@@ -1,3 +1,4 @@
+import mimetypes
 import os
 import secrets
 from contextlib import asynccontextmanager
@@ -82,6 +83,10 @@ async def security_middleware(request: Request, call_next):
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
     return response
+
+# Some Python versions do not know WebP, and the logo/banner is served as WebP;
+# without this it goes out as application/octet-stream.
+mimetypes.add_type("image/webp", ".webp")
 
 app.mount(
     "/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static"

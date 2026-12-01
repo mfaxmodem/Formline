@@ -1039,6 +1039,12 @@ select.compact {
     radial-gradient(700px 380px at 0% 110%, #e8f2f7 0%, rgba(232, 242, 247, 0) 60%),
     var(--bg);
 }
+.auth-body .auth-wrap {
+  background:
+    radial-gradient(900px 420px at 85% -10%, #e4e5ff 0%, rgba(228, 229, 255, 0) 60%),
+    radial-gradient(700px 380px at 0% 110%, #e9eaff 0%, rgba(233, 234, 255, 0) 60%),
+    #f4f5fd;
+}
 .auth-copyright {
   position: absolute;
   inset-inline: 0;
@@ -1061,28 +1067,37 @@ select.compact {
   overflow: hidden;
   box-shadow: var(--shadow-md);
 }
+/* The org banner runs edge to edge at the top of the panel; the panel and the
+   page behind it reuse the banner's own blue so the edges do not show. */
 .auth-aside {
-  padding: 38px 36px;
-  background:
-    linear-gradient(155deg, #0b3f3b 0%, #0f5d56 55%, #0f766e 100%);
+  padding: 0;
+  background: linear-gradient(180deg, #020296 0%, #020391 60%, #01018a 100%);
   color: #e7f5f2;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
 }
-.auth-aside .brand-mark {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: none;
-  color: #fff;
+.auth-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.auth-aside-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 32px 32px;
 }
 .auth-aside h1 {
   font-size: 23px;
   color: #fff;
-  margin-top: 8px;
+  margin-top: 0;
 }
 .auth-aside p {
   font-size: 13.5px;
-  color: #c9e6e0;
+  color: #d6dbff;
   max-width: 34ch;
 }
 .auth-points {
@@ -1098,10 +1113,10 @@ select.compact {
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
-  color: #d6ece7;
+  color: #e2e6ff;
 }
 .auth-points svg {
-  color: #7fd8c9;
+  color: #ffe81f;
 }
 .auth-card {
   border: 0;
