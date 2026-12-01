@@ -1995,6 +1995,117 @@ video.q-media,
   }
 }
 
+/* ------------------------------------------------- builder: palette + drag */
+
+.builder-split {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.q-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 90px;
+}
+.q-list:empty::after {
+  content: "نوع سؤال را از پنل کنار بکشید و اینجا رها کنید";
+  display: block;
+  padding: 26px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.palette {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.palette .h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.palette-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.palette-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.palette-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.palette-item {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: grab;
+}
+.palette-item:hover,
+.palette-item:focus-visible {
+  border-color: var(--primary);
+  color: var(--primary-strong);
+}
+.palette-item.preset {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary-strong);
+}
+.palette-item.is-dragging {
+  opacity: 0.5;
+}
+.drag-handle {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 17px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: grab;
+}
+.drag-handle:hover,
+.drag-handle:focus-visible {
+  color: var(--ink);
+  background: var(--surface-3);
+}
+.question.is-dragging {
+  opacity: 0.55;
+  border-style: dashed;
+}
+.drop-line {
+  height: 3px;
+  margin: 2px 0;
+  border-radius: 3px;
+  background: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+@media (min-width: 1000px) {
+  .builder-split {
+    grid-template-columns: 264px minmax(0, 1fr);
+    align-items: start;
+  }
+  .palette {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+  }
+}
+
 @media print {
   .sidebar,
   .mobile-bar,

@@ -928,6 +928,8 @@ def add_question(
     options: str = Form(""),
     rows: str = Form(""),
     cols: str = Form(""),
+    pattern: str = Form(""),
+    position: str = Form(""),
     media_file: UploadFile | None = File(None),
     option_media: list[UploadFile] | None = File(None),
     db: Session = Depends(get_db),
@@ -946,6 +948,8 @@ def add_question(
         config["cols"] = parse_lines(cols) or ["کم", "متوسط", "زیاد"]
     if qtype in ("slider", "scale"):
         config.update({"min": 0, "max": 10, "step": 1})
+    if pattern in PATTERN_LABELS:
+        config["pattern"] = pattern
     if media_file is not None and media_file.filename:
         config["media"] = save_question_media(form.id, media_file)
     option_list = merge_options(options, []) if qtype in NEEDS_OPTIONS else []
@@ -964,6 +968,22 @@ def add_question(
     )
     db.add(question)
     db.commit()
+    # A question dropped between two cards is created at the end, then moved
+    # into the place the designer dropped it.
+    if position.strip().isdigit():
+        siblings = (
+            db.query(Question)
+            .filter(Question.form_id == form.id)
+            .order_by(Question.position)
+            .all()
+        )
+        current = next((i for i, item in enumerate(siblings) if item.id == question.id), None)
+        target = max(0, min(int(position) - 1, len(siblings) - 1))
+        if current is not None and current != target:
+            siblings.insert(target, siblings.pop(current))
+            for index, item in enumerate(siblings, start=1):
+                item.position = index
+            db.commit()
     return RedirectResponse(f"/forms/{form.id}", status_code=303)
 
 
@@ -1116,6 +1136,32 @@ def move_question(
             item.position = position
         db.commit()
     return RedirectResponse(f"/forms/{question.form_id}", status_code=303)
+
+
+@router.post("/forms/{form_id}/questions/reorder")
+def reorder_questions(
+    form_id: int,
+    request: Request,
+    order: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    """Persist the order produced by dragging cards in the builder."""
+    user = require_editor(request, db)
+    form = editable_form(db, user, form_id)
+    wanted = [int(part) for part in re.split(r"[,\s]+", order.strip()) if part.isdigit()]
+    siblings = (
+        db.query(Question)
+        .filter(Question.form_id == form.id)
+        .order_by(Question.position)
+        .all()
+    )
+    by_id = {item.id: item for item in siblings}
+    if len(wanted) != len(siblings) or set(wanted) != set(by_id):
+        raise HTTPException(status_code=400, detail="ترتیب سؤال‌ها معتبر نیست")
+    for index, question_id in enumerate(wanted, start=1):
+        by_id[question_id].position = index
+    db.commit()
+    return RedirectResponse(f"/forms/{form.id}?saved=1", status_code=303)
 
 
 @router.post("/forms/{form_id}/import")

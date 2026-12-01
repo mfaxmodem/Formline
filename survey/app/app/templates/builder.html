@@ -183,9 +183,45 @@
 
 <h2 class="h2 section-title">سؤال‌ها ({{ form.questions|length|fa }})</h2>
 
+<div class="builder-split">
+{% if not readonly %}
+<aside class="card palette" aria-label="نوع سؤال">
+  <div class="palette-head">
+    <h3 class="h3">نوع سؤال</h3>
+    <p class="muted small">هر مورد را بکشید و روی فهرست سؤال‌ها رها کنید؛ با کلیک هم به انتهای فهرست اضافه می‌شود.</p>
+  </div>
+  <div class="palette-group">
+    <span class="palette-label">الگوهای آماده</span>
+    <div class="palette-grid">
+      {% for preset_type, preset_title, preset_pattern in [
+        ('short_text', 'نام و نام خانوادگی', ''),
+        ('short_text', 'شمارهٔ موبایل', 'mobile'),
+        ('short_text', 'کد ملی', 'national'),
+        ('date', 'تاریخ شمسی', ''),
+        ('email', 'ایمیل', ''),
+        ('short_text', 'کد پستی', 'postal')
+      ] %}
+      <button class="palette-item preset" type="button" draggable="true"
+              data-qtype="{{ preset_type }}" data-title="{{ preset_title }}" data-pattern="{{ preset_pattern }}">{{ preset_title }}</button>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="palette-group">
+    <span class="palette-label">همهٔ انواع</span>
+    <div class="palette-grid">
+      {% for key, label in types.items() %}
+      <button class="palette-item" type="button" draggable="true" data-qtype="{{ key }}" data-title="{{ label }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </div>
+</aside>
+{% endif %}
+
+<div class="q-list" id="qList" data-form="{{ form.id }}">
 {% for q in form.questions %}
-<article class="card question">
+<article class="card question" data-qid="{{ q.id }}">
   <div class="q-head">
+    {% if not readonly %}<button class="drag-handle" type="button" aria-label="کشیدن برای جابه‌جایی" title="برای جابه‌جایی بکشید">⠿</button>{% endif %}
     <span class="badge">{{ types.get(q.qtype, q.qtype) }}</span>
     <span class="muted small">سؤال {{ loop.index|fa }}</span>
     {% if q.required %}<span class="badge badge-warn">اجباری</span>{% endif %}
@@ -337,8 +373,14 @@
   </form>
 </article>
 {% endfor %}
+</div>
+</div>
 
 {% if not readonly %}
+<form id="reorderForm" method="post" action="/forms/{{ form.id }}/questions/reorder" hidden>
+  <input type="hidden" name="order" id="reorderOrder" value="">
+</form>
+
 <section class="card add-question">
   <h2 class="h2">افزودن سؤال</h2>
   <form class="stack" method="post" action="/forms/{{ form.id }}/questions" enctype="multipart/form-data">
@@ -381,4 +423,5 @@
 {% endif %}
 
 <script src="{{ static_url('form.js') }}"></script>
+<script src="{{ static_url('builder.js') }}"></script>
 {% endblock %}
