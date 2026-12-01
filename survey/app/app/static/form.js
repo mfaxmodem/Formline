@@ -123,6 +123,19 @@
     var nav = document.getElementById("stepperNav");
     var list = stepList();
     if (!nav) return;
+
+    // A form with a single visible question needs no pager: show the question
+    // and the submit button, and keep قبلی/بعدی out of the way.
+    if (list.length <= 1) {
+      nav.hidden = true;
+      var single = document.getElementById("submitBtn");
+      list.forEach(function (block) {
+        block.classList.remove("step-hidden");
+      });
+      if (single) single.hidden = false;
+      return;
+    }
+
     nav.hidden = false;
     if (stepIndex > list.length - 1) stepIndex = Math.max(0, list.length - 1);
 
