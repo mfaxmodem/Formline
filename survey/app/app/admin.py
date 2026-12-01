@@ -828,6 +828,19 @@ def save_question_media(form_id: int, upload: UploadFile) -> str:
     return f"/media/{form_id}/{name}"
 
 
+def delete_media_file(url: str) -> None:
+    """Remove the stored file behind a /media/... URL (best effort)."""
+    if not url or not url.startswith("/media/"):
+        return
+    parts = url.strip("/").split("/")
+    if len(parts) != 3 or not parts[1].isdigit() or os.path.basename(parts[2]) != parts[2]:
+        return
+    try:
+        os.remove(os.path.join(UPLOAD_DIR, "media", parts[1], parts[2]))
+    except OSError:
+        pass
+
+
 def attach_option_media(form_id: int, options: list[dict], uploads: list[UploadFile] | None) -> list[dict]:
     """Map uploaded images to options by their order in the options box."""
     for index, upload in enumerate(uploads or []):
@@ -965,6 +978,7 @@ def update_question(
     score: str = Form(""),
     media_file: UploadFile | None = File(None),
     option_media: list[UploadFile] | None = File(None),
+    option_media_remove: list[str] | None = Form(None),
     media_remove: str = Form(""),
     logic_match: str = Form("all"),
     logic_qid1: str = Form(""),
@@ -989,9 +1003,15 @@ def update_question(
     question.required = bool(required)
 
     if question.qtype in NEEDS_OPTIONS:
-        question.options = attach_option_media(
+        merged = attach_option_media(
             form.id, merge_options(options, question.options), option_media
         )
+        dropped = {str(item) for item in (option_media_remove or [])}
+        if dropped:
+            for option in merged:
+                if str(option.get("id")) in dropped:
+                    delete_media_file(option.pop("media", ""))
+        question.options = merged
 
     config = dict(question.config or {})
     if question.qtype == "matrix":
@@ -1007,8 +1027,10 @@ def update_question(
         config["accept"] = accept.strip() or "image/*,application/pdf"
         config["max_mb"] = int_of(max_mb, 5) or 5
     if media_file is not None and media_file.filename:
+        delete_media_file(config.get("media", ""))
         config["media"] = save_question_media(form.id, media_file)
     elif media_remove:
+        delete_media_file(config.get("media", ""))
         config["media"] = ""
     config["correct"] = correct.strip() if correct in {o["id"] for o in question.options or []} else ""
     config["score"] = int_of(score, 1) or 1

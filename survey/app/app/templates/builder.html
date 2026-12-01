@@ -208,7 +208,11 @@
       {% if q.options|selectattr('media')|list %}
       <div class="option-thumbs">
         {% for o in q.options %}{% if o.media %}
-        <figure><img src="{{ o.media }}" alt=""><figcaption>{{ loop.index|fa }}</figcaption></figure>
+        <figure>
+          <img src="{{ o.media }}" alt="">
+          <figcaption>{{ loop.index|fa }}</figcaption>
+          {% if not readonly %}<label class="checkbox small"><input type="checkbox" name="option_media_remove" value="{{ o.id }}"> حذف</label>{% endif %}
+        </figure>
         {% endif %}{% endfor %}
       </div>
       {% endif %}
