@@ -185,34 +185,65 @@
 
 <div class="builder-split">
 {% if not readonly %}
+{% set icons = {
+  'user': '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  'mobile': '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  'id': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10h.01M8 14h4M15 10h3"/>',
+  'calendar': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>',
+  'postal': '<path d="M4 9l8-5 8 5v10H4z"/><path d="M9 19v-6h6v6"/>',
+  'text': '<path d="M5 6h14M12 6v12M8 18h8"/>',
+  'paragraph': '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  'radio': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  'checkbox': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  'select': '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M15 11l2 2 2-2"/>',
+  'ranking': '<path d="M4 7h6M4 12h10M4 17h14"/>',
+  'hash': '<path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/>',
+  'star': '<path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/>',
+  'scale': '<path d="M3 12h18"/><path d="M6 9v6M12 8v8M18 9v6"/>',
+  'slider': '<path d="M3 12h18"/><circle cx="14" cy="12" r="3"/>',
+  'matrix': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',
+  'upload': '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  'pen': '<path d="M4 20l4-1 10-10a2.8 2.8 0 0 0-4-4L4 15z"/><path d="M14 6l4 4"/>',
+  'section': '<path d="M4 6h16"/><path d="M4 11h9"/><path d="M4 16h16"/><path d="M4 20h9"/>'
+} %}
+{% set tones = {
+  'rose': ('#fde8f1', '#c2447a'), 'green': ('#dcf5e7', '#1f8a54'), 'purple': ('#ece6fd', '#6b4bd1'),
+  'teal': ('#d9f0ee', '#0f766e'), 'red': ('#fde4e4', '#c0392b'), 'lavender': ('#e8e6fd', '#5b52c9'),
+  'amber': ('#fbf1d3', '#a3760a'), 'orange': ('#ffe8d6', '#c2611a'), 'blue': ('#e0edfd', '#1f6fc0'),
+  'lime': ('#eef7d6', '#5d8714')
+} %}
 <aside class="card palette" aria-label="نوع سؤال">
-  <div class="palette-head">
-    <h3 class="h3">نوع سؤال</h3>
-    <p class="muted small">هر مورد را بکشید و روی فهرست سؤال‌ها رها کنید؛ با کلیک هم به انتهای فهرست اضافه می‌شود.</p>
+  <span class="palette-label">الگوهای آماده</span>
+  <div class="palette-group palette-grid">
+    {% for preset_type, preset_title, preset_pattern, preset_icon, preset_tone in [
+      ('short_text', 'نام و نام خانوادگی', '', 'user', 'blue'),
+      ('short_text', 'شمارهٔ موبایل', 'mobile', 'mobile', 'teal'),
+      ('short_text', 'کد ملی', 'national', 'id', 'rose'),
+      ('date', 'تاریخ شمسی', '', 'calendar', 'amber'),
+      ('email', 'ایمیل', '', 'mail', 'blue'),
+      ('short_text', 'کد پستی', 'postal', 'postal', 'green')
+    ] %}
+    <button class="palette-item preset" type="button" draggable="true"
+            data-qtype="{{ preset_type }}" data-title="{{ preset_title }}" data-pattern="{{ preset_pattern }}">
+      {{ preset_title }}<span class="palette-icon" aria-hidden="true" style="background:{{ tones[preset_tone][0] }};color:{{ tones[preset_tone][1] }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ icons[preset_icon]|safe }}</svg></span></button>
+    {% endfor %}
   </div>
-  <div class="palette-group">
-    <span class="palette-label">الگوهای آماده</span>
-    <div class="palette-grid">
-      {% for preset_type, preset_title, preset_pattern in [
-        ('short_text', 'نام و نام خانوادگی', ''),
-        ('short_text', 'شمارهٔ موبایل', 'mobile'),
-        ('short_text', 'کد ملی', 'national'),
-        ('date', 'تاریخ شمسی', ''),
-        ('email', 'ایمیل', ''),
-        ('short_text', 'کد پستی', 'postal')
-      ] %}
-      <button class="palette-item preset" type="button" draggable="true"
-              data-qtype="{{ preset_type }}" data-title="{{ preset_title }}" data-pattern="{{ preset_pattern }}">{{ preset_title }}</button>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="palette-group">
-    <span class="palette-label">همهٔ انواع</span>
-    <div class="palette-grid">
-      {% for key, label in types.items() %}
-      <button class="palette-item" type="button" draggable="true" data-qtype="{{ key }}" data-title="{{ label }}">{{ label }}</button>
-      {% endfor %}
-    </div>
+  <span class="palette-label">انواع سؤال</span>
+  <div class="palette-group palette-grid">
+    {% set type_meta = {
+      'short_text': ('text', 'rose'), 'long_text': ('paragraph', 'purple'), 'radio': ('radio', 'rose'),
+      'checkbox': ('checkbox', 'green'), 'select': ('select', 'teal'), 'ranking': ('ranking', 'orange'),
+      'number': ('hash', 'red'), 'email': ('mail', 'teal'), 'date': ('calendar', 'amber'),
+      'rating': ('star', 'lavender'), 'scale': ('scale', 'lavender'), 'slider': ('slider', 'teal'),
+      'matrix': ('matrix', 'lime'), 'file': ('upload', 'green'), 'signature': ('pen', 'blue'),
+      'section': ('section', 'purple')
+    } %}
+    {% for key, label in types.items() %}
+    {% set meta = type_meta.get(key, ('text', 'teal')) %}
+    <button class="palette-item" type="button" draggable="true" data-qtype="{{ key }}" data-title="{{ label }}">
+      {{ label }}<span class="palette-icon" aria-hidden="true" style="background:{{ tones[meta[1]][0] }};color:{{ tones[meta[1]][1] }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ icons[meta[0]]|safe }}</svg></span></button>
+    {% endfor %}
   </div>
 </aside>
 {% endif %}

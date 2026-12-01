@@ -2019,49 +2019,62 @@ video.q-media,
   font-size: 13px;
 }
 .palette {
-  padding: 14px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-.palette .h3 {
-  margin: 0 0 4px;
-  font-size: 14px;
+  gap: 4px;
+  background: var(--surface-2, #f7f9f9);
 }
 .palette-group {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
 }
+.palette-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
 .palette-label {
+  padding: 6px 2px 4px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-3);
 }
-.palette-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .palette-item {
-  font: inherit;
-  font-size: 12.5px;
-  padding: 7px 10px;
-  border: 1px solid var(--line-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: right;
+  box-shadow: 0 1px 2px rgba(16, 43, 40, 0.05);
   cursor: grab;
 }
 .palette-item:hover,
 .palette-item:focus-visible {
   border-color: var(--primary);
-  color: var(--primary-strong);
+  box-shadow: 0 2px 6px rgba(16, 43, 40, 0.1);
+}
+.palette-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.palette-icon svg {
+  width: 16px;
+  height: 16px;
 }
 .palette-item.preset {
-  background: var(--primary-soft);
-  border-color: transparent;
-  color: var(--primary-strong);
+  font-weight: 500;
 }
 .palette-item.is-dragging {
   opacity: 0.5;
@@ -2093,10 +2106,11 @@ video.q-media,
   box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
-@media (min-width: 1000px) {
+@media (min-width: 1180px) {
   .builder-split {
-    grid-template-columns: 264px minmax(0, 1fr);
+    grid-template-columns: 348px minmax(0, 1fr);
     align-items: start;
+    gap: 16px;
   }
   .palette {
     position: sticky;
