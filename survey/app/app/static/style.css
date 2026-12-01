@@ -1070,7 +1070,7 @@ select.compact {
 /* The org banner runs edge to edge at the top of the panel; the panel and the
    page behind it reuse the banner's own blue so the edges do not show. */
 .auth-aside {
-  padding: 0;
+  padding: 22px 0 0;
   background: linear-gradient(180deg, #020296 0%, #020391 60%, #01018a 100%);
   color: #e7f5f2;
   display: flex;
