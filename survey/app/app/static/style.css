@@ -2027,12 +2027,11 @@ video.q-media,
 }
 .palette-group {
   display: grid;
-  flex: 1 1 auto;
-  gap: 8px;
-  align-content: space-between;
+  row-gap: clamp(8px, 2.2vh, 28px);
+  column-gap: 8px;
 }
 .palette-grid {
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 }
 .palette-label {
   padding: 6px 2px 4px;
@@ -2046,6 +2045,7 @@ video.q-media,
   justify-content: space-between;
   gap: 6px;
   width: 100%;
+  min-height: clamp(36px, 5vh, 58px);
   padding: 5px 6px 5px 10px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -2125,9 +2125,12 @@ video.q-media,
 
 @media (min-width: 1024px) {
   .builder-split {
-    grid-template-columns: clamp(300px, 22vw, 420px) minmax(0, 1fr);
+    grid-template-columns: clamp(340px, 24vw, 440px) minmax(0, 1fr);
     align-items: start;
     gap: 16px;
+  }
+  .builder-split:not(.is-single) .palette-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .builder-split:not(.is-single) .palette {
     position: sticky;
