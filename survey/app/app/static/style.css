@@ -8,6 +8,38 @@
   display: none !important;
 }
 
+/* Copy is justified edge to edge in both directions, so long question titles,
+   help text, paragraphs and table cells line up on the left and the right.
+   Single-line labels are unaffected, and controls below keep their own
+   alignment (centre for buttons, start for inputs). */
+body,
+p,
+li,
+dt,
+dd,
+td,
+th,
+.q-title,
+.q-help,
+.muted,
+.alert,
+.prose {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.btn,
+button,
+.center,
+.stepper-nav,
+.badge,
+.chip,
+.rank-actions,
+.score-box,
+th {
+  text-align: center;
+}
+
 @font-face {
   font-family: "Vazirmatn";
   src: url("/static/fonts/Vazirmatn-Regular.woff2") format("woff2");
