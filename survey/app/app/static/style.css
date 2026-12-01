@@ -2106,17 +2106,26 @@ video.q-media,
   box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
+.builder-canvas {
+  min-width: 0;
+}
+.builder-split.is-single {
+  display: block;
+}
+
 @media (min-width: 1180px) {
   .builder-split {
     grid-template-columns: 348px minmax(0, 1fr);
     align-items: start;
     gap: 16px;
   }
-  .palette {
+  .builder-split:not(.is-single) .palette {
     position: sticky;
-    top: 16px;
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
+    top: 12px;
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
