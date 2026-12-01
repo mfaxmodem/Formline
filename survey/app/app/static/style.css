@@ -1023,6 +1023,7 @@ select.compact {
 
 .auth-wrap {
   min-height: 100dvh;
+  position: relative;
   display: grid;
   place-items: center;
   padding: 32px 20px;
@@ -1030,6 +1031,16 @@ select.compact {
     radial-gradient(900px 420px at 85% -10%, #dff1ee 0%, rgba(223, 241, 238, 0) 60%),
     radial-gradient(700px 380px at 0% 110%, #e8f2f7 0%, rgba(232, 242, 247, 0) 60%),
     var(--bg);
+}
+.auth-copyright {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 16px;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: var(--ink-3);
 }
 .auth-shell {
   display: grid;
