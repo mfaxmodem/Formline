@@ -106,6 +106,7 @@ def set_device_cookie(response, form: FormModel, request: Request) -> None:
         max_age=DEVICE_COOKIE_AGE,
         httponly=True,
         samesite="lax",
+        secure=guard.COOKIE_SECURE,
         path="/",
     )
 
@@ -1144,13 +1145,27 @@ async def submit_form(
     if redirect_url:
         target = RedirectResponse(redirect_url, status_code=303)
         if form.get_setting("one_per_person"):
-            target.set_cookie(f"done_{form.id}", "1", max_age=60 * 60 * 24 * 365)
+            target.set_cookie(
+                f"done_{form.id}",
+                "1",
+                max_age=60 * 60 * 24 * 365,
+                httponly=True,
+                samesite="lax",
+                secure=guard.COOKIE_SECURE,
+            )
             set_device_cookie(target, form, request)
         return target
 
     result = RedirectResponse(f"/f/{form.slug}/thanks", status_code=303)
     if form.get_setting("one_per_person"):
-        result.set_cookie(f"done_{form.id}", "1", max_age=60 * 60 * 24 * 365)
+        result.set_cookie(
+            f"done_{form.id}",
+            "1",
+            max_age=60 * 60 * 24 * 365,
+            httponly=True,
+            samesite="lax",
+            secure=guard.COOKIE_SECURE,
+        )
         set_device_cookie(result, form, request)
     return result
 

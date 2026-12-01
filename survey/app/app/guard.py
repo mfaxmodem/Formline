@@ -11,6 +11,9 @@ from urllib.parse import urlparse
 
 BASE_URL = (os.getenv("BASE_URL", "") or "").rstrip("/")
 PUBLIC_NETLOC = urlparse(BASE_URL).netloc.lower()
+# Cookies carry the Secure flag only when the site is actually served over TLS,
+# otherwise the browser would drop them on a plain-http deployment.
+COOKIE_SECURE = BASE_URL.startswith("https://")
 
 # Only honour forwarding headers when a reverse proxy in front of the app
 # rewrites them. The edge nginx sets X-Forwarded-For to the real client address
