@@ -1,0 +1,55 @@
+{% extends "base_public.html" %}
+{% block title %}{% if mode == 'otp' %}ورود با پیامک{% else %}کد دسترسی{% endif %} | {{ form.title }}{% endblock %}
+{% block content %}
+{% if mode == 'otp' %}
+<form class="card public-card center gate-card" method="post"
+      action="{% if sent %}/f/{{ form.slug }}/otp/verify{% else %}/f/{{ form.slug }}/otp/send{% endif %}">
+  <h1 class="h1">{{ form.title }}</h1>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+  {% if sent %}
+  <p class="muted">رمز ۶ رقمی به شمارهٔ <bdi dir="ltr">{{ sent.phone }}</bdi> پیامک شد؛ آن را اینجا وارد کنید.</p>
+  <p class="muted small">
+    {% if sent.left > 0 %}اعتبار رمز: {{ sent.left|fa }} ثانیه.{% else %}این رمز منقضی شده است؛ رمز تازه بگیرید.{% endif %}
+  </p>
+  <span class="otp-label" id="otpLabel">رمز یک‌بارمصرف</span>
+  <div class="otp-boxes" data-otp role="group" aria-labelledby="otpLabel">
+    {% for digit in range(6) %}
+    <input class="otp-box" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+           aria-label="رقم {{ (digit + 1)|fa }}"
+           {% if loop.first %}autocomplete="one-time-code" autofocus{% else %}autocomplete="off"{% endif %}>
+    {% endfor %}
+  </div>
+  <input type="hidden" name="code" id="otpValue" value="">
+  <button class="btn btn-primary btn-block otp-submit" type="submit">تأیید و ورود</button>
+  <p class="muted small">
+    <a href="/f/{{ form.slug }}?change=1">شماره را عوض کنم یا رمز را دوباره بگیرم</a>
+  </p>
+  {% else %}
+  <p class="muted">برای ورود، شمارهٔ موبایل خود را وارد کنید؛ رمز یک‌بارمصرف برای شما پیامک می‌شود.</p>
+  {% if not sms_ready %}<div class="alert">سرویس پیامک هنوز روی این سرور پیکربندی نشده است.</div>{% endif %}
+  <label class="gate-label">شمارهٔ موبایل
+    <input name="phone" dir="ltr" inputmode="numeric" pattern="0?9[0-9]{9}" maxlength="11" required autofocus placeholder="09121234567">
+  </label>
+  {% if captcha %}
+  <label class="gate-label">پرسش امنیتی: {{ captcha }}
+    <input name="captcha" dir="ltr" inputmode="numeric" required autocomplete="off">
+  </label>
+  {% endif %}
+  <button class="btn btn-primary btn-block otp-send" type="submit">ارسال رمز پیامکی</button>
+  <p class="muted small">با ورود، شمارهٔ شما فقط برای احراز هویت این پرسش‌نامه استفاده می‌شود.</p>
+  {% endif %}
+</form>
+{% else %}
+<form class="card public-card center gate-card" method="post" action="/f/{{ form.slug }}/code">
+  <h1 class="h1">{{ form.title }}</h1>
+  <p class="muted">برای ورود به پرسش‌نامه، کد دسترسی خود را وارد کنید.</p>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <label class="gate-label">کد دسترسی
+    <input name="code" dir="ltr" required autofocus placeholder="ABC123">
+  </label>
+  <button class="btn btn-primary btn-block" type="submit">ادامه</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('otp.js') }}" defer></script>{% endblock %}

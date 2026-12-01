@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+{% block title %}{{ form.title }} | طراحی{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg> بازگشت به فهرست</a>
+    <h1 class="h1">{{ form.title }}</h1>
+    <span class="badge {{ 'badge-ok' if form.status == 'published' else ('badge-warn' if form.status == 'closed' else '') }}">
+      {% if form.status == 'published' %}منتشرشده{% elif form.status == 'closed' %}بسته{% else %}پیش‌نویس{% endif %}
+    </span>
+  </div>
+  <div class="row-actions">
+    <a class="btn" href="/forms/{{ form.id }}/results">نتایج ({{ form.responses|length|fa }})</a>
+    <a class="btn btn-ghost" href="/f/{{ form.slug }}?preview=1" target="_blank" rel="noopener">پیش‌نمایش</a>
+    <a class="btn btn-ghost" href="/forms/{{ form.id }}/codes">کدهای دسترسی</a>
+    <a class="btn btn-ghost" href="/forms/{{ form.id }}/qr.png" target="_blank" rel="noopener">QR</a>
+    <a class="btn btn-ghost" href="/forms/{{ form.id }}/embed">جاسازی</a>
+    <a class="btn btn-ghost" href="/forms/{{ form.id }}/api">API</a>
+    {% if not readonly %}
+    <form class="inline" method="post" action="/forms/{{ form.id }}/copy">
+      <button class="btn btn-ghost" type="submit">کپی فرم</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if saved %}<div class="alert alert-ok">ذخیره شد.</div>{% endif %}
+{% if readonly %}<div class="alert">شما دسترسی ویرایش این پرسش‌نامه را ندارید؛ حالت نمایش.</div>{% endif %}
+
+<div class="card share-card">
+  <div>
+    <span class="muted small">لینک پاسخ‌دهی</span>
+    <div class="share-link" id="shareLink">{{ base_url }}/f/{{ form.slug }}</div>
+  </div>
+  <div class="row-actions">
+    <button class="btn btn-sm" type="button" onclick="copyText('shareLink', this)">کپی لینک</button>
+    <span class="muted small">هزینهٔ پاسخ: {{ form.responses|length|fa }} ثبت‌شده</span>
+  </div>
+</div>
+
+{% if not readonly %}
+<section class="card cover-card">
+  <div class="grow">
+    <h2 class="h2">تصویر کاور</h2>
+    {% if form.get_setting('cover') %}
+    <img class="cover-preview" src="{{ form.get_setting('cover') }}" alt="کاور پرسش‌نامه">
+    {% else %}
+    <p class="muted small">هنوز کاوری بارگذاری نشده؛ این تصویر بالای صفحهٔ پاسخ‌دهی نمایش داده می‌شود.</p>
+    {% endif %}
+  </div>
+  <div class="stack cover-actions">
+    <form class="row" method="post" action="/forms/{{ form.id }}/cover" enctype="multipart/form-data">
+      <label>انتخاب تصویر<input type="file" name="cover_file" accept="image/png,image/jpeg,image/webp" required></label>
+      <div class="align-end"><button class="btn btn-sm" type="submit">بارگذاری کاور</button></div>
+    </form>
+    {% if form.get_setting('cover') %}
+    <form method="post" action="/forms/{{ form.id }}/cover/delete">
+      <button class="btn btn-sm btn-danger" type="submit">حذف کاور</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="h2">تنظیمات پرسش‌نامه</h2>
+  <form class="stack" method="post" action="/forms/{{ form.id }}/meta">
+    <div class="row">
+      <label class="grow">عنوان<input name="title" value="{{ form.title }}" required></label>
+      <label>نشانی لینک (slug)<input name="slug" value="{{ form.slug }}" dir="ltr" pattern="[a-zA-Z0-9_-]{3,48}"></label>
+      <label>وضعیت
+        <select name="status">
+          <option value="draft" {% if form.status == 'draft' %}selected{% endif %}>پیش‌نویس (غیرفعال)</option>
+          <option value="published" {% if form.status == 'published' %}selected{% endif %}>منتشرشده (فعال)</option>
+          <option value="closed" {% if form.status == 'closed' %}selected{% endif %}>بسته</option>
+        </select>
+      </label>
+    </div>
+    <label>توضیح برای پاسخ‌دهنده<textarea name="description" rows="2">{{ form.description }}</textarea></label>
+
+    <details class="settings-group">
+      <summary>زمان، ظرفیت و تکرار پاسخ</summary>
+      <div class="row">
+        <label>شروع پاسخ‌دهی (شمسی)
+          <input type="text" data-jalali="datetime" placeholder="۱۴۰۵/۰۹/۱۰ ۰۸:۰۰" value="{{ form.get_setting('start_at')|fa_dt|fa }}">
+          <input type="hidden" name="start_at" class="jalali-value" value="{{ form.get_setting('start_at') or '' }}">
+        </label>
+        <label>پایان پاسخ‌دهی (شمسی)
+          <input type="text" data-jalali="datetime" placeholder="۱۴۰۵/۰۹/۱۰ ۱۸:۰۰" value="{{ form.get_setting('end_at')|fa_dt|fa }}">
+          <input type="hidden" name="end_at" class="jalali-value" value="{{ form.get_setting('end_at') or '' }}">
+        </label>
+        <label>ظرفیت پاسخ (۰ = بی‌نهایت)<input name="capacity" type="number" min="0" value="{{ form.get_setting('capacity') or 0 }}"></label>
+        <label>محدودیت زمان پاسخ (دقیقه، ۰ = بدون محدودیت)<input name="duration_minutes" type="number" min="0" value="{{ form.get_setting('duration_minutes') or 0 }}"></label>
+      </div>
+      <div class="row checks">
+        <label class="checkbox"><input type="checkbox" name="one_per_person" value="1" {% if form.get_setting('one_per_person') %}checked{% endif %}> هر پاسخ‌دهنده فقط یک‌بار</label>
+        <span class="muted small">برای تضمین دقیق یک‌نفر-یک‌پاسخ، «رمز یک‌بارمصرف پیامکی» را هم فعال کنید؛ بدون آن، محدودیت بر پایهٔ شناسهٔ دستگاه و مرورگر اعمال می‌شود.</span>
+        <label class="checkbox"><input type="checkbox" name="one_per_page" value="1" {% if form.get_setting('one_per_page') %}checked{% endif %}> نمایش تک‌سؤالی (هر سؤال یک صفحه)</label>
+      </div>
+    </details>
+
+    <details class="settings-group">
+      <summary>دسترسی و امنیت</summary>
+      <div class="row checks">
+        <label class="checkbox"><input type="checkbox" name="otp" value="1" {% if form.get_setting('otp') %}checked{% endif %}> نیاز به رمز یک‌بارمصرف پیامکی (OTP)</label>
+        <label class="checkbox"><input type="checkbox" name="access_codes" value="1" {% if form.get_setting('access_codes') %}checked{% endif %}> نیاز به کد دسترسی (آفلاین)</label>
+        <label class="checkbox"><input type="checkbox" name="captcha" value="1" {% if form.get_setting('captcha') %}checked{% endif %}> پرسش امنیتی ضد ربات</label>
+      </div>
+      <p class="muted small">کدهای دسترسی را از صفحهٔ «کدهای دسترسی» بسازید. هر کد یک‌بار قابل استفاده است.</p>
+      <div class="row">
+        <label>کد الگوی پیامک (اختیاری — پیش‌فرض سرور)<input name="otp_pattern" value="{{ form.get_setting('otp_pattern') or '' }}" dir="ltr" placeholder="omepvcl8y5fza3m"></label>
+        <label>شماره فرستنده (اختیاری)<input name="otp_sender" value="{{ form.get_setting('otp_sender') or '' }}" dir="ltr" placeholder="+983000505 (خالی = خط پیش‌فرض سرور)"></label>
+        <label>نام متغیر رمز در الگو<input name="otp_param" value="{{ form.get_setting('otp_param') or '' }}" dir="ltr" placeholder="code"></label>
+      </div>
+      <p class="muted small">اگر «رمز پیامکی» فعال باشد، به‌جای کد دسترسی از پاسخ‌دهنده شمارهٔ موبایل گرفته و رمز ۶ رقمی پیامک می‌شود. کلید سرویس پیامک فقط روی کانتینر درگاه اینترنت (نه در این برنامه) نگهداری می‌شود.</p>
+    </details>
+
+    <details class="settings-group">
+      <summary>سهمیهٔ هر گروه (ظرفیت به تفکیک گزینه)</summary>
+      <p class="muted small">یک سؤال گزینه‌ای را انتخاب کنید و برای هر گزینه سقف پاسخ بگذارید (۰ = بی‌نهایت). پس از تکمیل ظرفیت یک گزینه، همان گزینه برای پاسخ‌دهنده‌های بعدی غیرفعال می‌شود و ثبت پاسخ با آن گزینه رد می‌شود.</p>
+      <label>سؤال گروه
+        <select name="quota_qid">
+          <option value="">— بدون سهمیه —</option>
+          {% for group in form.questions if group.qtype in ('radio', 'checkbox', 'select') %}
+          <option value="{{ group.id }}" {% if quota_qid == group.id %}selected{% endif %}>{{ group.title|truncate(48, true, '…') }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% for group in form.questions if group.qtype in ('radio', 'checkbox', 'select') %}
+      <div class="quota-group">
+        <span class="muted small">{{ group.title }}</span>
+        <div class="row">
+          {% for option in group.options %}
+          <label>{{ option.label|truncate(20, true, '…') }}
+            <input type="number" min="0" name="quota_{{ group.id }}_{{ option.id }}"
+                   value="{{ (quotas.get(group.id|string, {}) or {}).get(option.id, 0) }}">
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      <p class="muted small">ظرفیت کل پاسخ‌ها همان «ظرفیت پاسخ» در بخش زمان و ظرفیت است؛ این سهمیه‌ها جدا از آن اعمال می‌شوند.</p>
+    </details>
+
+    <details class="settings-group">
+      <summary>آزمون و امتیازدهی</summary>
+      <div class="row checks">
+        <label class="checkbox"><input type="checkbox" name="exam_mode" value="1" {% if form.get_setting('exam_mode') %}checked{% endif %}> حالت آزمون (محاسبهٔ نمره)</label>
+        <label class="checkbox"><input type="checkbox" name="show_score" value="1" {% if form.get_setting('show_score') %}checked{% endif %}> نمایش نمره بعد از ثبت</label>
+        <label class="checkbox"><input type="checkbox" name="shuffle_questions" value="1" {% if form.get_setting('shuffle_questions') %}checked{% endif %}> تصادفی‌سازی سؤال‌ها</label>
+        <label class="checkbox"><input type="checkbox" name="shuffle_options" value="1" {% if form.get_setting('shuffle_options') %}checked{% endif %}> تصادفی‌سازی گزینه‌ها</label>
+      </div>
+      <p class="muted small">پاسخ صحیح و امتیاز هر سؤال را در تنظیمات همان سؤال مشخص کنید.</p>
+    </details>
+
+    <details class="settings-group">
+      <summary>ظاهر و برندینگ</summary>
+      <div class="row">
+        <label>رنگ اصلی<input name="theme_color" type="color" value="{{ form.get_setting('theme_color') or '#0f766e' }}"></label>
+        <label>اندازهٔ فونت (px)<input name="font_size" type="number" min="12" max="22" value="{{ form.get_setting('font_size') or 15 }}"></label>
+        <input type="hidden" name="font_family" value="system">
+        <label>متن لوگو (بالای فرم)<input name="logo_text" value="{{ form.get_setting('logo_text') or '' }}" placeholder="نام سازمان"></label>
+      </div>
+    </details>
+
+    <details class="settings-group">
+      <summary>پایان فرم و اتوماسیون</summary>
+      <label>پیام صفحهٔ تشکر<input name="thanks" value="{{ form.get_setting('thanks') or '' }}"></label>
+      <label>هدایت به لینک دلخواه پس از ثبت (اختیاری)<input name="redirect_url" dir="ltr" value="{{ form.get_setting('redirect_url') or '' }}" placeholder="https://..."></label>
+      <label>آدرس وب‌هوک (ارسال پاسخ به سیستم دیگر)<input name="webhook_url" dir="ltr" value="{{ form.get_setting('webhook_url') or '' }}" placeholder="http://n8n.local/webhook/..."></label>
+    </details>
+
+    <div class="row"><button class="btn btn-primary" type="submit">ذخیرهٔ تنظیمات</button></div>
+  </form>
+</section>
+{% endif %}
+
+<h2 class="h2 section-title">سؤال‌ها ({{ form.questions|length|fa }})</h2>
+
+{% for q in form.questions %}
+<article class="card question">
+  <div class="q-head">
+    <span class="badge">{{ types.get(q.qtype, q.qtype) }}</span>
+    <span class="muted small">سؤال {{ loop.index|fa }}</span>
+    {% if q.required %}<span class="badge badge-warn">اجباری</span>{% endif %}
+    {% if q.logic and q.logic.get('qid') %}<span class="badge badge-info">شرطی</span>{% endif %}
+    {% if q.cfg('correct') %}<span class="badge badge-ok">کلید: {{ q.cfg('score') or 1 }} نمره</span>{% endif %}
+    <span class="spacer"></span>
+    {% if not readonly %}
+    <form method="post" action="/questions/{{ q.id }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm" type="submit" aria-label="انتقال به بالا" title="انتقال به بالا"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></form>
+    <form method="post" action="/questions/{{ q.id }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm" type="submit" aria-label="انتقال به پایین" title="انتقال به پایین"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></form>
+    <form method="post" action="/questions/{{ q.id }}/delete" class="inline" onsubmit="return confirm('این سؤال حذف شود؟')"><button class="btn btn-sm btn-danger" type="submit">حذف</button></form>
+    {% endif %}
+  </div>
+
+  <form class="stack" method="post" action="/questions/{{ q.id }}/update" enctype="multipart/form-data">
+    <label>متن سؤال<input name="title" value="{{ q.title }}" required {% if readonly %}disabled{% endif %}></label>
+    <label>توضیح زیر سؤال<input name="help_text" value="{{ q.help_text }}" {% if readonly %}disabled{% endif %}></label>
+    <p class="muted small">متن غنی: <code dir="ltr">**بولد**</code> و <code dir="ltr">[متن](https://...)</code> در متن سؤال و گزینه‌ها پشتیبانی می‌شود.</p>
+
+    {% if q.qtype in ('radio', 'checkbox', 'select', 'ranking') %}
+    <label>گزینه‌ها — هر خط یک گزینه
+      <textarea name="options" rows="4" {% if readonly %}disabled{% endif %}>{{ q.options|map(attribute='label')|join('\n') }}</textarea>
+    </label>
+    <div class="media-field">
+      <label>تصویر گزینه‌ها (اختیاری — به ترتیب خطوط بالا)
+        <input type="file" name="option_media" accept="image/png,image/jpeg,image/webp" multiple {% if readonly %}disabled{% endif %}>
+      </label>
+      {% if q.options|selectattr('media')|list %}
+      <div class="option-thumbs">
+        {% for o in q.options %}{% if o.media %}
+        <figure><img src="{{ o.media }}" alt=""><figcaption>{{ loop.index|fa }}</figcaption></figure>
+        {% endif %}{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if q.qtype == 'matrix' %}
+    <div class="row">
+      <label>سطرها (هر خط یکی)<textarea name="rows" rows="3" {% if readonly %}disabled{% endif %}>{{ (q.cfg('rows') or [])|join('\n') }}</textarea></label>
+      <label>ستون‌ها (هر خط یکی)<textarea name="cols" rows="3" {% if readonly %}disabled{% endif %}>{{ (q.cfg('cols') or [])|join('\n') }}</textarea></label>
+    </div>
+    {% endif %}
+
+    {% if q.qtype in ('slider', 'scale') %}
+    <div class="row">
+      <label>کمینه<input name="min_value" type="number" value="{{ q.cfg('min', 0) }}" {% if readonly %}disabled{% endif %}></label>
+      <label>بیشینه<input name="max_value" type="number" value="{{ q.cfg('max', 10) }}" {% if readonly %}disabled{% endif %}></label>
+      <label>گام<input name="step" type="number" min="1" value="{{ q.cfg('step', 1) }}" {% if readonly %}disabled{% endif %}></label>
+    </div>
+    {% endif %}
+
+    {% if q.qtype in ('short_text', 'long_text', 'email', 'number') %}
+    <label>الگوی اعتبارسنجی
+      <select name="pattern" {% if readonly %}disabled{% endif %}>
+        {% for key, label in patterns.items() %}
+        <option value="{{ key }}" {% if (q.cfg('pattern') or '') == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+
+    {% if q.qtype == 'file' %}
+    <div class="row">
+      <label>انواع مجاز<input name="accept" value="{{ q.cfg('accept') or 'image/*,application/pdf' }}" dir="ltr" {% if readonly %}disabled{% endif %}></label>
+      <label>حداکثر حجم (مگابایت)<input name="max_mb" type="number" min="1" value="{{ q.cfg('max_mb') or 5 }}" {% if readonly %}disabled{% endif %}></label>
+    </div>
+    {% endif %}
+
+    {% if q.qtype in ('radio', 'checkbox', 'select', 'ranking') %}
+    <div class="row">
+      <label>پاسخ صحیح (برای آزمون)
+        <select name="correct" {% if readonly %}disabled{% endif %}>
+          <option value="">— بدون کلید —</option>
+          {% for o in q.options %}
+          <option value="{{ o.id }}" {% if q.cfg('correct') == o.id %}selected{% endif %}>{{ o.label|truncate(40, true, '…') }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>امتیاز<input name="score" type="number" min="1" value="{{ q.cfg('score') or 1 }}" {% if readonly %}disabled{% endif %}></label>
+    </div>
+    {% else %}
+    <input type="hidden" name="correct" value="">
+    <input type="hidden" name="score" value="{{ q.cfg('score') or 1 }}">
+    {% endif %}
+
+    <div class="media-field">
+      <label>تصویر یا ویدیوی سؤال (اختیاری)
+        <input type="file" name="media_file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/ogg,video/quicktime" {% if readonly %}disabled{% endif %}>
+      </label>
+      <p class="muted small">تصویر تا ۶ مگابایت (PNG/JPG/WebP/GIF) یا ویدیو MP4/WebM/OGG/MOV تا ۴۰ مگابایت؛ کنار سؤال نمایش داده می‌شود.</p>
+      {% if q.cfg('media') %}
+      <div class="media-preview">
+        {% if q.cfg('media').endswith('.mp4') or q.cfg('media').endswith('.webm') or q.cfg('media').endswith('.ogv') or q.cfg('media').endswith('.mov') or q.cfg('media').endswith('.m4v') %}
+        <video src="{{ q.cfg('media') }}" controls preload="metadata"></video>
+        {% else %}
+        <img src="{{ q.cfg('media') }}" alt="تصویر سؤال">
+        {% endif %}
+        {% if not readonly %}<label class="checkbox"><input type="checkbox" name="media_remove" value="1"> حذف رسانهٔ فعلی</label>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    {% if form.questions|length > 1 %}
+    {% set rules = logic_map.get(q.id, []) %}
+    <div class="stack logic-block">
+      <div class="row logic-row">
+        <label>نمایش این سؤال وقتی
+          <select name="logic_match" {% if readonly %}disabled{% endif %}>
+            <option value="all" {% if (q.logic or {}).get('match', 'all') != 'any' %}selected{% endif %}>همهٔ شرط‌ها برقرار باشند</option>
+            <option value="any" {% if (q.logic or {}).get('match') == 'any' %}selected{% endif %}>هر کدام از شرط‌ها برقرار باشد</option>
+          </select>
+        </label>
+        <span class="muted small">تا سه شرط؛ شرط خالی نادیده گرفته می‌شود.</span>
+      </div>
+      {% for index in range(1, 4) %}
+      {% set rule = rules[index - 1] if rules|length >= index else None %}
+      <div class="row logic-row">
+        <label>شرط {{ index|fa }} — سؤال
+          <select name="logic_qid{{ index }}" {% if readonly %}disabled{% endif %}>
+            <option value="">— بدون شرط —</option>
+            {% for other in form.questions %}{% if other.id != q.id %}
+            <option value="{{ other.id }}" {% if rule and rule.qid == other.id %}selected{% endif %}>وابسته به: {{ other.title|truncate(30, true, '…') }}</option>
+            {% endif %}{% endfor %}
+          </select>
+        </label>
+        <label>عملگر
+          <select name="logic_op{{ index }}" {% if readonly %}disabled{% endif %}>
+            {% for op, label in [('answered','پاسخ داده شده باشد'), ('not_answered','پاسخ داده نشده باشد'), ('eq','برابر باشد با'), ('neq','برابر نباشد با'), ('gt','بیشتر از'), ('lt','کمتر از')] %}
+            <option value="{{ op }}" {% if rule and rule.get('op') == op %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>مقدار<input name="logic_value{{ index }}" value="{{ rule.get('value', '') if rule else '' }}" {% if readonly %}disabled{% endif %}></label>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not readonly %}
+    <div class="row space-between">
+      <label class="checkbox"><input type="checkbox" name="required" value="1" {% if q.required %}checked{% endif %}> پاسخ اجباری است</label>
+      <button class="btn btn-primary" type="submit">ذخیرهٔ سؤال</button>
+    </div>
+    {% endif %}
+  </form>
+</article>
+{% endfor %}
+
+{% if not readonly %}
+<section class="card add-question">
+  <h2 class="h2">افزودن سؤال</h2>
+  <form class="stack" method="post" action="/forms/{{ form.id }}/questions" enctype="multipart/form-data">
+    <div class="row">
+      <label>نوع سؤال
+        <select name="qtype">
+          {% for key, label in types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="grow">متن سؤال<input name="title" required placeholder="مثلاً: میزان رضایت شما از خدمات ما چقدر است؟"></label>
+    </div>
+    <label>گزینه‌ها (برای تک‌گزینه‌ای، چندگزینه‌ای، لیست کشویی و اولویت‌دهی) — هر خط یک گزینه
+      <textarea name="options" rows="3" placeholder="خیلی خوب&#10;خوب&#10;متوسط&#10;ضعیف"></textarea>
+    </label>
+    <div class="row">
+      <label>سطرهای ماتریسی (هر خط یکی)<textarea name="rows" rows="3" placeholder="سرعت پاسخگویی&#10;کیفیت خدمات"></textarea></label>
+      <label>ستون‌های ماتریسی (هر خط یکی)<textarea name="cols" rows="3" placeholder="ضعیف&#10;متوسط&#10;خوب"></textarea></label>
+    </div>
+    <label>گزینه‌ها (اختیاری) — تصویر هر گزینه به ترتیب خطوط
+      <input type="file" name="option_media" accept="image/png,image/jpeg,image/webp" multiple>
+    </label>
+    <label>تصویر یا ویدیوی سؤال (اختیاری)
+      <input type="file" name="media_file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/ogg,video/quicktime">
+    </label>
+    <div class="row space-between">
+      <label class="checkbox"><input type="checkbox" name="required" value="1"> پاسخ اجباری است</label>
+      <button class="btn btn-primary" type="submit">+ افزودن سؤال</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2 class="h2">ورود سؤال‌ها از فایل اکسل یا CSV</h2>
+  <p class="muted small">ستون اول: متن سؤال — ستون دوم: نوع سؤال (مثلاً «تک‌گزینه‌ای») — ستون سوم: گزینه‌ها با جداکنندهٔ |</p>
+  <form class="row" method="post" action="/forms/{{ form.id }}/import" enctype="multipart/form-data">
+    <label class="grow">فایل<input type="file" name="file" accept=".xlsx,.csv" required></label>
+    <div class="align-end"><button class="btn" type="submit">بارگذاری</button></div>
+  </form>
+</section>
+{% endif %}
+
+<script src="{{ static_url('form.js') }}"></script>
+{% endblock %}

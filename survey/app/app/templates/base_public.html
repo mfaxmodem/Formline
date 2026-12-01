@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}{{ form.title }}{% endblock %}</title>
+  <meta property="og:title" content="{{ form.title }}">
+  <meta property="og:description" content="{{ form.description or 'پرسش‌نامه' }}">
+  <link rel="stylesheet" href="{{ static_url('style.css') }}">
+  <script src="{{ static_url('jalali.js') }}" defer></script>
+  <style>
+    :root {
+      --brand: {{ theme_color or '#0f766e' }};
+      --public-font: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+      --public-size: {{ font_size or 15 }}px;
+    }
+    body.public-body { font-family: var(--public-font); font-size: var(--public-size); }
+    .btn-primary { background: var(--brand); border-color: var(--brand); }
+    .option input { accent-color: var(--brand); }
+    .bar-fill { background: var(--brand); }
+    .rank-no { background: var(--brand); }
+    .slider-value { color: var(--brand); }
+  </style>
+</head>
+<body class="public-body">
+<main class="public-wrap">
+  {% if logo_text %}
+  <div class="public-logo">
+    <span class="brand-mark" aria-hidden="true" style="width:30px;height:30px;border-radius:9px;background:var(--brand)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>
+    </span>
+    {{ logo_text }}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+  <p class="footer-note">پرسش‌نامه‌ساز سازمانی · کمیته امداد امام خمینی</p>
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

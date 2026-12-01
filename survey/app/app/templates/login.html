@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}ورود | پرسش‌نامه‌ساز{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-shell">
+    <section class="auth-aside">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a2 2 0 0 1 2 2v0h1a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1v0a2 2 0 0 1 2-2Z"/><path d="M9 5h6"/><path d="M8 12l2 2 4-4"/></svg>
+      </span>
+      <h1>پرسش‌نامه‌ساز سازمانی</h1>
+      <p>ساخت، انتشار و تحلیل پرسش‌نامه‌ها روی شبکهٔ داخلی کمیته امداد امام خمینی.</p>
+      <ul class="auth-points">
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> شانزده نوع سؤال با منطق شرطی</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> گزارش و نمودار در لحظه</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> ورود با رمز یک‌بارمصرف پیامکی</li>
+      </ul>
+    </section>
+    <form class="auth-card" method="post" action="/login">
+      <h1 class="h1">ورود به پنل</h1>
+      <p class="muted">این مسیر فقط برای بازیابی اضطراری روی سرور است؛ کاربران با رمز پیامکی وارد می‌شوند.</p>
+      {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+      <label>نام کاربری
+        <input name="username" autocomplete="username" required autofocus>
+      </label>
+      <label>رمز عبور
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">ورود</button>
+      <p class="muted small center">اگر ورود دو مرحله‌ای فعال باشد، کد ۶ رقمی خواسته می‌شود.</p>
+      <p class="muted small center"><a href="/login/sms">ورود با رمز پیامکی</a></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

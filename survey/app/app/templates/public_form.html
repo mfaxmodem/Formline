@@ -1,0 +1,228 @@
+{% extends "base_public.html" %}
+{% block title %}{{ form.title }}{% endblock %}
+{% block content %}
+<form class="card public-card" method="post" action="/f/{{ form.slug }}"
+      enctype="multipart/form-data" novalidate id="surveyForm"
+      data-one-page="{{ '1' if one_page else '0' }}"
+      data-duration="{{ duration or 0 }}"
+      data-draft-key="form-{{ form.id }}">
+  {% if cover %}
+  <div class="public-cover"><img src="{{ cover }}" alt=""></div>
+  {% endif %}
+  <h1 class="h1">{{ form.title }}</h1>
+  {% if form.description %}<p class="muted">{{ form.description }}</p>{% endif %}
+  <div class="draft-note" id="draftNote" hidden>
+    پاسخ‌های ذخیره‌شدهٔ قبلی بازیابی شد.
+    <button type="button" class="btn btn-sm btn-ghost" id="draftReset">شروع تازه</button>
+  </div>
+
+  {% if preview %}
+  <div class="alert">پیش‌نمایش: پاسخ‌ها ذخیره نمی‌شوند. برای فعال شدن، وضعیت را «منتشرشده» کنید.</div>
+  {% endif %}
+  {% if errors %}
+  <div class="alert">
+    <strong>لطفاً این موارد را اصلاح کنید:</strong>
+    <ul class="error-list">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if duration %}<div class="timer" id="timer">زمان باقی‌مانده: <span></span></div>{% endif %}
+
+  {% for q in questions %}
+    {% if q.qtype == 'section' %}
+      {% set d = display(q, answers_map) %}
+      <div class="q-block section">
+        <h2 class="h2">{{ d.title|rich }}</h2>
+        {% if d.help %}<p class="q-help">{{ d.help|rich }}</p>{% endif %}
+      </div>
+    {% else %}
+      {% set d = display(q, answers_map) %}
+      {% set cur = (answers_map or {}).get(q.id|string) %}
+      {% set media = q.cfg('media') %}
+      <div class="q-block step" data-qid="{{ q.id }}"
+           {% if q.logic and (q.logic.get('rules') or q.logic.get('qid')) %}
+           data-logic='{{ q.logic|tojson }}'
+           {% endif %}>
+        <div class="q-title">
+          {{ d.title|rich }}{% if q.required %}<span class="req" title="اجباری">*</span>{% endif %}
+        </div>
+        {% if d.help %}<p class="q-help">{{ d.help|rich }}</p>{% endif %}
+        {% if media %}
+          {% if media.endswith('.mp4') or media.endswith('.m4v') or media.endswith('.webm') or media.endswith('.ogv') or media.endswith('.mov') %}
+          <video class="q-media" src="{{ media }}" controls preload="metadata" playsinline></video>
+          {% else %}
+          <img class="q-media" src="{{ media }}" alt="">
+          {% endif %}
+        {% endif %}
+
+        {% if q.qtype == 'short_text' %}
+          <input name="q_{{ q.id }}" value="{{ cur or '' }}" {% if q.required %}required{% endif %}
+                 {% if q.cfg('pattern') == 'mobile' %}inputmode="numeric" placeholder="09xxxxxxxxx"{% endif %}>
+
+        {% elif q.qtype == 'long_text' %}
+          <textarea name="q_{{ q.id }}" rows="4" {% if q.required %}required{% endif %}>{{ cur or '' }}</textarea>
+
+        {% elif q.qtype == 'email' %}
+          <input name="q_{{ q.id }}" type="email" dir="ltr" value="{{ cur or '' }}" {% if q.required %}required{% endif %}>
+
+        {% elif q.qtype == 'number' %}
+          <input name="q_{{ q.id }}" type="number" step="any" dir="ltr" value="{{ cur or '' }}" {% if q.required %}required{% endif %}>
+
+        {% elif q.qtype == 'date' %}
+          <input type="text" data-jalali="date" placeholder="۱۴۰۵/۰۹/۱۰"
+                 value="{{ cur|fa_dt('%Y/%m/%d')|fa }}" {% if q.required %}required{% endif %}>
+          <input type="hidden" name="q_{{ q.id }}" class="jalali-value" value="{{ cur or '' }}">
+
+        {% elif q.qtype == 'radio' or q.qtype == 'rating' %}
+          {% if q.qtype == 'rating' %}
+          <div class="options options-inline">
+            {% for i in range(1, 6) %}
+            <label class="option option-chip">
+              <input type="radio" name="q_{{ q.id }}" value="{{ i }}" data-label="{{ i }}"
+                     {% if cur == i|string %}checked{% endif %} {% if q.required %}required{% endif %}>
+              <span>{{ i|fa }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="options">
+            {% for o in option_list(q) %}
+            {% set qs = quota.options.get(o.id) if quota and quota.qid == q.id else None %}
+            <label class="option{{ ' option-media' if o.media }}{{ ' is-full' if qs and qs.left <= 0 }}">
+              <input type="radio" name="q_{{ q.id }}" value="{{ o.id }}" data-label="{{ o.label }}"
+                     {% if cur == o.id %}checked{% endif %} {% if q.required %}required{% endif %}
+                     {% if qs and qs.left <= 0 %}disabled data-quota-full="1"{% endif %}>
+              {% if o.media %}<img class="option-img" src="{{ o.media }}" alt="">{% endif %}
+              <span>{{ o.label|rich }}</span>
+              {% if qs %}<span class="quota-note">{% if qs.left > 0 %}{{ qs.left|fa }} جای باقی{% else %}تکمیل{% endif %}</span>{% endif %}
+            </label>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+        {% elif q.qtype == 'scale' %}
+          <div class="options options-inline">
+            {% for i in range(q.cfg('min', 0), q.cfg('max', 10) + 1, q.cfg('step', 1)) %}
+            <label class="option option-chip">
+              <input type="radio" name="q_{{ q.id }}" value="{{ i }}" data-label="{{ i }}"
+                     {% if cur == i|string %}checked{% endif %} {% if q.required %}required{% endif %}>
+              <span>{{ i|fa }}</span>
+            </label>
+            {% endfor %}
+          </div>
+
+        {% elif q.qtype == 'slider' %}
+          <div class="slider-row">
+            <input type="range" name="q_{{ q.id }}" min="{{ q.cfg('min', 0) }}" max="{{ q.cfg('max', 10) }}"
+                   step="{{ q.cfg('step', 1) }}" value="{{ cur or q.cfg('min', 0) }}" class="slider">
+            <output class="slider-value">{{ cur or q.cfg('min', 0) }}</output>
+          </div>
+
+        {% elif q.qtype == 'checkbox' %}
+          <div class="options">
+            {% for o in option_list(q) %}
+            {% set qs = quota.options.get(o.id) if quota and quota.qid == q.id else None %}
+            <label class="option{{ ' option-media' if o.media }}{{ ' is-full' if qs and qs.left <= 0 }}">
+              <input type="checkbox" name="q_{{ q.id }}" value="{{ o.id }}" data-label="{{ o.label }}"
+                     {% if cur and o.id in cur %}checked{% endif %}
+                     {% if qs and qs.left <= 0 %}disabled data-quota-full="1"{% endif %}>
+              {% if o.media %}<img class="option-img" src="{{ o.media }}" alt="">{% endif %}
+              <span>{{ o.label|rich }}</span>
+              {% if qs %}<span class="quota-note">{% if qs.left > 0 %}{{ qs.left|fa }} جای باقی{% else %}تکمیل{% endif %}</span>{% endif %}
+            </label>
+            {% endfor %}
+          </div>
+
+        {% elif q.qtype == 'select' %}
+          <select name="q_{{ q.id }}" {% if q.required %}required{% endif %}>
+            <option value="">— انتخاب کنید —</option>
+            {% for o in option_list(q) %}
+            {% set qs = quota.options.get(o.id) if quota and quota.qid == q.id else None %}
+            <option value="{{ o.id }}" {% if cur == o.id %}selected{% endif %} {% if qs and qs.left <= 0 %}disabled data-quota-full="1"{% endif %}>{{ o.label }}{% if qs and qs.left <= 0 %} — تکمیل{% endif %}</option>
+            {% endfor %}
+          </select>
+
+        {% elif q.qtype == 'ranking' %}
+          <p class="q-help">گزینه‌ها را با دکمه‌های ▲▼ به ترتیب اولویت بچینید.</p>
+          <div class="ranking" data-target="q_{{ q.id }}">
+            {% for o in option_list(q) %}
+            <div class="ranking-row" data-id="{{ o.id }}">
+              <span class="rank-no"></span>
+              <span class="rank-label">{{ o.label }}</span>
+              <span class="rank-actions">
+                <button type="button" class="btn btn-sm" data-move="up">▲</button>
+                <button type="button" class="btn btn-sm" data-move="down">▼</button>
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="q_{{ q.id }}" value="{% for o in option_list(q) %}{{ o.id }}{% if not loop.last %},{% endif %}{% endfor %}">
+
+        {% elif q.qtype == 'matrix' %}
+          <div class="table-wrap">
+            <table class="table matrix-table">
+              <thead>
+                <tr><th></th>{% for col in q.cfg('cols') %}<th>{{ col }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+                {% for row in q.cfg('rows') %}
+                <tr>
+                  <th>{{ row }}</th>
+                  {% for col in q.cfg('cols') %}
+                  <td>
+                    <input type="radio" name="m_{{ q.id }}_{{ row }}" value="{{ col }}" data-label="{{ col }}"
+                           {% if cur and cur.get(row) == col %}checked{% endif %}
+                           {% if q.required %}required{% endif %}>
+                  </td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+        {% elif q.qtype == 'file' %}
+          <input type="file" name="q_{{ q.id }}" accept="{{ q.cfg('accept') or 'image/*,application/pdf' }}"
+                 {% if q.required %}required{% endif %}>
+          <p class="q-help">حداکثر {{ q.cfg('max_mb') or 5 }} مگابایت</p>
+
+        {% elif q.qtype == 'signature' %}
+          <div class="signature-box">
+            <canvas width="600" height="180" data-target="q_{{ q.id }}" class="signature-canvas"></canvas>
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm" data-clear="q_{{ q.id }}">پاک کردن</button>
+            </div>
+          </div>
+          <input type="hidden" name="q_{{ q.id }}" id="q_{{ q.id }}" value="">
+        {% endif %}
+      </div>
+    {% endif %}
+  {% endfor %}
+
+  {% if captcha %}
+  <div class="q-block">
+    <div class="q-title">پرسش امنیتی<span class="req">*</span></div>
+    <label>حاصل {{ captcha }} برابر است با
+      <input name="captcha" inputmode="numeric" dir="ltr" required>
+    </label>
+  </div>
+  {% endif %}
+
+  <input type="hidden" name="_fp" id="surveyFp" value="">
+  {% for key, value in hidden_vars.items() if key not in ('preview', 'code') %}
+  <input type="hidden" name="v_{{ key }}" value="{{ value }}">
+  {% endfor %}
+
+  {% if questions %}
+  <div class="stepper-nav" id="stepperNav" hidden>
+    <button type="button" class="btn" id="prevStep">قبلی</button>
+    <span class="muted small" id="stepInfo"></span>
+    <button type="button" class="btn btn-primary" id="nextStep">بعدی</button>
+  </div>
+  <button class="btn btn-primary btn-block" type="submit" id="submitBtn">ثبت پاسخ</button>
+  {% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static_url('form.js') }}"></script>
+{% endblock %}

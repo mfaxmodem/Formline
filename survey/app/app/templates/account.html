@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}حساب من{% endblock %}
+{% block content %}
+<h1 class="h1">حساب من</h1>
+<p class="muted">{{ user.username }} — {{ {'admin': 'مدیر', 'designer': 'طراح', 'viewer': 'بیننده'}.get(user.role, user.role) }}</p>
+
+{% if message == 'pass' %}<div class="alert alert-ok">رمز عبور تغییر کرد.</div>
+{% elif message == 'passfail' %}<div class="alert">رمز فعلی درست نیست یا رمز جدید کوتاه است (حداقل ۶ نویسه).</div>
+{% elif message == '2fa' %}<div class="alert alert-ok">ورود دو مرحله‌ای فعال شد.</div>
+{% elif message == 'bad' %}<div class="alert">کد واردشده درست نبود؛ دوباره تلاش کنید.</div>
+{% elif message == 'off' %}<div class="alert">ورود دو مرحله‌ای غیرفعال شد.</div>
+{% elif message == 'phone' %}<div class="alert alert-ok">شمارهٔ موبایل ذخیره شد.</div>
+{% elif message == 'phonefail' %}<div class="alert">شمارهٔ موبایل الزامی است و باید ۱۱ رقم و با ۰۹ شروع شود.</div>
+{% elif message == 'phonetaken' %}<div class="alert">این شماره به حساب دیگری وصل است.</div>{% endif %}
+
+<section class="card">
+  <h2 class="h2">ورود با رمز پیامکی</h2>
+  <p class="muted">شماره‌ای که برای ورود پیامکی استفاده می‌شود: {% if user.phone %}<span dir="ltr">{{ user.phone }}</span>{% else %}<strong>ثبت نشده</strong>{% endif %}</p>
+  <form class="row" method="post" action="/account/phone">
+    <label>شمارهٔ موبایل<input name="phone" dir="ltr" value="{{ user.phone or '' }}" placeholder="09121234567" maxlength="11"></label>
+    <div class="align-end"><button class="btn btn-primary" type="submit">ذخیره</button></div>
+  </form>
+  <p class="muted small">ورود شما فقط با کد پیامکی همین شماره انجام می‌شود؛ خالی گذاشتن آن مجاز نیست.</p>
+</section>
+
+<section class="card">
+  <h2 class="h2">تغییر رمز عبور</h2>
+  <form class="row" method="post" action="/account/password">
+    <label>رمز فعلی<input name="current" type="password" required dir="ltr"></label>
+    <label>رمز جدید<input name="new_password" type="password" required minlength="6" dir="ltr"></label>
+    <div class="align-end"><button class="btn btn-primary" type="submit">ذخیره</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2 class="h2">ورود دو مرحله‌ای (Authenticator)</h2>
+  {% if user.totp_secret %}
+    <p class="muted">فعال است. برای ورود، علاوه بر رمز، کد ۶ رقمی برنامهٔ Authenticator لازم است.</p>
+    <form method="post" action="/account/2fa/disable">
+      <button class="btn btn-danger" type="submit">غیرفعال کردن</button>
+    </form>
+  {% elif pending_secret %}
+    <p class="muted">کد QR زیر را با برنامهٔ Google Authenticator یا هر برنامهٔ TOTP اسکن کنید، سپس کد ۶ رقمی را وارد کنید.</p>
+    <div class="row">
+      <div><img src="/account/qr.png" alt="QR" width="180" height="180" class="qr-img"></div>
+      <div class="stack grow">
+        <p class="muted small">اگر QR را نمی‌خوانید، این کلید را دستی وارد کنید:</p>
+        <code dir="ltr" class="code-block">{{ pending_secret }}</code>
+        <form class="row" method="post" action="/account/2fa/enable">
+          <label>کد ۶ رقمی<input name="code" dir="ltr" inputmode="numeric" required></label>
+          <div class="align-end"><button class="btn btn-primary" type="submit">فعال‌سازی</button></div>
+        </form>
+      </div>
+    </div>
+  {% else %}
+    <p class="muted">با فعال‌سازی، امنیت حساب مدیر بالاتر می‌رود و کدها کاملاً آفلاین تولید می‌شوند.</p>
+    <form method="post" action="/account/2fa/start">
+      <button class="btn" type="submit">شروع فعال‌سازی</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

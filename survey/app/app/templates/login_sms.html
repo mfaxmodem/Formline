@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}ورود با پیامک{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-shell">
+    <section class="auth-aside">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M10 18h4"/></svg>
+      </span>
+      <h1>ورود با رمز پیامکی</h1>
+      <p>برای ورود به پنل، رمز یک‌بارمصرف به شمارهٔ موبایل ثبت‌شدهٔ شما ارسال می‌شود.</p>
+      <ul class="auth-points">
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> بدون نیاز به حفظ رمز عبور</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> کد یک‌بارمصرف با اعتبار دو دقیقه</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> محدودیت تعداد تلاش و ارسال</li>
+      </ul>
+    </section>
+
+    {% if phone %}
+    <form class="auth-card" method="post" action="/login/sms/verify">
+      <h1 class="h1">رمز پیامکی</h1>
+      <p class="muted">رمز ۶ رقمی ارسال‌شده به <bdi dir="ltr">{{ phone }}</bdi> را وارد کنید.
+        {% if left %}اعتبار: {{ left|fa }} ثانیه.{% else %}این رمز منقضی شده است؛ دوباره درخواست کنید.{% endif %}
+      </p>
+      {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+      <span class="otp-label" id="otpLabel">رمز یک‌بارمصرف</span>
+      <div class="otp-boxes" data-otp role="group" aria-labelledby="otpLabel">
+        {% for digit in range(6) %}
+        <input class="otp-box" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+               aria-label="رقم {{ (digit + 1)|fa }}"
+               {% if loop.first %}autocomplete="one-time-code" autofocus{% else %}autocomplete="off"{% endif %}>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="code" id="otpValue" value="">
+      <button class="btn btn-primary btn-block" type="submit">تأیید و ورود</button>
+      <p class="muted small center">
+        <a href="/login/sms">شمارهٔ دیگر</a>{% if password_login %} · <a href="/login">ورود با رمز عبور</a>{% endif %}
+      </p>
+    </form>
+    {% else %}
+    <form class="auth-card" method="post" action="/login/sms">
+      <h1 class="h1">شمارهٔ موبایل</h1>
+      <p class="muted">شماره‌ای که در حساب شما ثبت شده است را وارد کنید.</p>
+      {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+      {% if not sms_ready %}<div class="alert">سرویس پیامک پیکربندی نشده است؛ از رمز عبور استفاده کنید.</div>{% endif %}
+      <label>شمارهٔ موبایل
+        <input name="phone" dir="ltr" inputmode="numeric" pattern="0?9[0-9]{9}" maxlength="11" placeholder="09121234567" required autofocus>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">ارسال رمز</button>
+      {% if password_login %}<p class="muted small center"><a href="/login">ورود با رمز عبور</a></p>{% endif %}
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('otp.js') }}" defer></script>{% endblock %}

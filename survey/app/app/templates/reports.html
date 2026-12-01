@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}گزارش‌ها{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="h1">گزارش پرسش‌نامه‌ها</h1>
+    <p class="muted">تعداد شرکت‌کنندگان، بازدید و وضعیت هر پرسش‌نامه در یک نگاه</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn" href="/reports.xlsx">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      خروجی اکسل
+    </a>
+    <a class="btn btn-ghost" href="/reports.csv">خروجی CSV</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">پرسش‌نامه‌ها</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a2 2 0 0 1 2 2h1a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1a2 2 0 0 1 2-2Z"/><path d="M8 12l2 2 4-4"/></svg></span>
+    </div>
+    <div class="stat-value">{{ totals.forms|fa }}</div>
+    <div class="stat-note">{{ totals.published|fa }} منتشرشده</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">کل پاسخ‌ها</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span>
+    </div>
+    <div class="stat-value">{{ totals.responses|fa }}</div>
+    <div class="stat-note">ثبت‌شده در همهٔ پرسش‌نامه‌ها</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">پاسخ‌های امروز</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 3v3M16 3v3M3 9.5h18"/></svg></span>
+    </div>
+    <div class="stat-value">{{ totals.today|fa }}</div>
+    <div class="stat-note">از نیمه‌شب تاکنون</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">میانگین پاسخ هر فرم</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></span>
+    </div>
+    <div class="stat-value">{{ totals.average|fa }}</div>
+    <div class="stat-note">شرکت‌کننده به‌طور میانگین</div>
+  </div>
+</div>
+
+<section class="card">
+  <div class="q-head">
+    <h2 class="h2">آمار پاسخگویی به تفکیک پرسش‌نامه</h2>
+    <span class="spacer"></span>
+    <span class="muted small">{{ totals.responses|fa }} پاسخ ارسالی در {{ totals.forms|fa }} پرسش‌نامه</span>
+  </div>
+  {% if totals.responses %}
+  <div class="chart-bars report-chart">
+    {% for item in chart %}
+    <div class="bar-row">
+      <div class="bar-label">{{ item.form.title }}</div>
+      <div class="bar-track"><div class="bar-fill" style="width: {{ item.bar_pct }}%"></div></div>
+      <div class="bar-value chart-figure">
+        <span>{{ item.responses|fa }} پاسخ</span>
+        <span class="muted small"><bdi>{{ item.share|fa }}٪</bdi></span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted small">طول میله نسبت به پرپاسخ‌ترین پرسش‌نامه است و درصد هر ردیف، سهم آن از کل پاسخ‌های ارسالی.</p>
+  {% else %}
+  <p class="muted small">هنوز پاسخی ثبت نشده است؛ پس از ثبت اولین پاسخ، نمودار اینجا ساخته می‌شود.</p>
+  {% endif %}
+</section>
+
+{% if rows %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>پرسش‌نامه</th>
+        <th>وضعیت</th>
+        <th>سؤال</th>
+        <th>پاسخ</th>
+        <th>امروز</th>
+        <th>بازدید</th>
+        <th>نرخ پاسخ</th>
+        <th>آخرین پاسخ</th>
+        <th>عملیات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <a class="strong" href="/forms/{{ row.form.id }}/results">{{ row.form.title }}</a>
+          <div class="muted small" dir="ltr" style="text-align:right">/f/{{ row.form.slug }}</div>
+        </td>
+        <td>
+          {% if row.form.status == 'published' %}<span class="badge badge-ok">منتشرشده</span>
+          {% elif row.form.status == 'closed' %}<span class="badge badge-warn">بسته</span>
+          {% else %}<span class="badge">پیش‌نویس</span>{% endif %}
+        </td>
+        <td>{{ row.questions|fa }}</td>
+        <td>
+          <span class="strong">{{ row.responses|fa }}</span>
+          {% if row.capacity %}
+          <div class="muted small">از {{ row.capacity|fa }} ظرفیت</div>
+          {% endif %}
+        </td>
+        <td>{{ row.today|fa }}</td>
+        <td>{{ row.visits|fa }}</td>
+        <td><bdi>{{ row.completion|fa }}٪</bdi></td>
+        <td class="small">{% if row.last %}<bdi dir="ltr">{{ row.last|jdate }}</bdi>{% else %}—{% endif %}</td>
+        <td>
+          <div class="row-actions">
+            <a class="btn btn-sm" href="/forms/{{ row.form.id }}/results">نتایج</a>
+            <a class="btn btn-sm btn-ghost" href="/forms/{{ row.form.id }}/export.xlsx">اکسل</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">
+  <p>هنوز پرسش‌نامه‌ای ساخته نشده است.</p>
+</div>
+{% endif %}
+{% endblock %}

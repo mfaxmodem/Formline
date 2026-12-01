@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}پرسش‌نامه‌های من{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="h1">پرسش‌نامه‌ها</h1>
+    <p class="muted">ساخت، طراحی، انتشار و تحلیل</p>
+  </div>
+  {% if can_edit %}
+  <form class="inline-form" method="post" action="/forms">
+    <input name="title" placeholder="عنوان پرسش‌نامهٔ جدید…" required>
+    <button class="btn btn-primary" type="submit">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      پرسش‌نامهٔ جدید
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">پرسش‌نامه‌ها</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a2 2 0 0 1 2 2h1a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1a2 2 0 0 1 2-2Z"/><path d="M8 12l2 2 4-4"/></svg></span>
+    </div>
+    <div class="stat-value">{{ totals.forms|fa }}</div>
+    <div class="stat-note">{{ totals.published|fa }} منتشرشده</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">پاسخ‌های ثبت‌شده</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span>
+    </div>
+    <div class="stat-value">{{ totals.responses|fa }}</div>
+    <div class="stat-note">مجموع همهٔ پرسش‌نامه‌ها</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">سؤال‌ها</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></span>
+    </div>
+    <div class="stat-value">{{ totals.questions|fa }}</div>
+    <div class="stat-note">در همهٔ فرم‌ها</div>
+  </div>
+</div>
+
+{% if forms %}
+<div class="card table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>عنوان</th>
+        <th>وضعیت</th>
+        <th>سؤال</th>
+        <th>پاسخ</th>
+        <th>ایجاد</th>
+        <th>عملیات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for form in forms %}
+      <tr>
+        <td>
+          <a class="strong" href="/forms/{{ form.id }}">{{ form.title }}</a>
+          <div class="muted small" dir="ltr" style="text-align:right">/f/{{ form.slug }}</div>
+        </td>
+        <td>
+          {% if form.status == 'published' %}<span class="badge badge-ok">منتشرشده</span>
+          {% elif form.status == 'closed' %}<span class="badge badge-warn">بسته</span>
+          {% else %}<span class="badge">پیش‌نویس</span>{% endif %}
+          {% if form.get_setting('exam_mode') %}<span class="badge badge-info">آزمون</span>{% endif %}
+          {% if form.get_setting('access_codes') %}<span class="badge badge-info">کددار</span>{% endif %}
+          {% if form.get_setting('otp') %}<span class="badge badge-info">OTP</span>{% endif %}
+        </td>
+        <td>{{ form.questions|length|fa }}</td>
+        <td>{{ counts.get(form.id, 0)|fa }}</td>
+        <td class="muted small">{{ form.created_at|jdate("%Y/%m/%d") }}</td>
+        <td class="row-actions">
+          <a class="btn btn-sm" href="/forms/{{ form.id }}">طراحی</a>
+          <a class="btn btn-sm" href="/forms/{{ form.id }}/results">نتایج</a>
+          <a class="btn btn-sm btn-ghost" href="/f/{{ form.slug }}" target="_blank" rel="noopener">فرم</a>
+          <a class="btn btn-sm btn-ghost" href="/forms/{{ form.id }}/codes">کدها</a>
+          <a class="btn btn-sm btn-ghost" href="/forms/{{ form.id }}/embed">جاسازی</a>
+          <a class="btn btn-sm btn-ghost" href="/forms/{{ form.id }}/api">API</a>
+          {% if is_admin %}
+          <form method="post" action="/forms/{{ form.id }}/delete"
+                onsubmit="return confirm('پرسش‌نامه و همهٔ پاسخ‌هایش حذف شود؟')">
+            <button class="btn btn-sm btn-danger" type="submit">حذف</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">
+  <p>هنوز پرسش‌نامه‌ای نساخته‌اید.</p>
+  <p class="muted">عنوان را در کادر بالا بنویسید و «پرسش‌نامهٔ جدید» را بزنید.</p>
+</div>
+{% endif %}
+{% endblock %}

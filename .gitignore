@@ -1,0 +1,35 @@
+# Secrets and per-machine configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Deployment keys and tooling state (never commit)
+.deploy/
+.freebuff/
+
+# Local development artifacts
+screenshots/
+*.tgz
+*.log
+data/
+uploads/
+tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

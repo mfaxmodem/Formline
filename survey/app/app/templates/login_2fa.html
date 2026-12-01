@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}کد دو مرحله‌ای{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <form class="card auth-card" method="post" action="/login/2fa">
+    <h1 class="h1">کد دو مرحله‌ای</h1>
+    <p class="muted">کد ۶ رقمی برنامهٔ Authenticator را وارد کنید.</p>
+    {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+    <label>کد
+      <input name="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" required autofocus>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">تأیید</button>
+  </form>
+</div>
+{% endblock %}

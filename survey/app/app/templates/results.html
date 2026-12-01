@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}نتایج {{ form.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    {% if not readonly %}<a class="back" href="/forms/{{ form.id }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg> بازگشت به طراحی</a>{% endif %}
+    <h1 class="h1">نتایج: {{ form.title }}</h1>
+  </div>
+  <div class="row-actions">
+    {% if not readonly %}
+    <a class="btn" href="/forms/{{ form.id }}/export.xlsx">خروجی اکسل</a>
+    <a class="btn" href="/forms/{{ form.id }}/export.csv">خروجی CSV</a>
+    <a class="btn btn-ghost" href="/forms/{{ form.id }}">طراحی</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">پاسخ ثبت‌شده</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span>
+    </div>
+    <span class="stat-value">{{ total|fa }}</span>
+    <span class="stat-note">{{ today_count|fa }} پاسخ امروز</span>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">بازدید صفحه</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/></svg></span>
+    </div>
+    <span class="stat-value">{{ visits|fa }}</span>
+    <span class="stat-note">کل بازدیدهای ثبت‌شده</span>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">نرخ پاسخ‌دهی</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></span>
+    </div>
+    <span class="stat-value">{{ completion|fa }}٪</span>
+    <span class="stat-note">پاسخ به نسبت بازدید</span>
+  </div>
+  {% if avg_score is not none %}
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">میانگین نمره</span>
+      <span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7Z"/></svg></span>
+    </div>
+    <span class="stat-value">{{ avg_score|fa }}</span>
+    <span class="stat-note">{% if max_score %}از {{ max_score|fa }} ممکن{% else %}در بازهٔ پاسخ‌ها{% endif %}</span>
+  </div>
+  {% endif %}
+</div>
+
+{% if not readonly %}
+<section class="card">
+  <form class="row" method="get" action="/forms/{{ form.id }}/results">
+    <label>از تاریخ (شمسی)
+      <input type="text" data-jalali="date" placeholder="۱۴۰۵/۰۹/۱۰" value="{{ filters.date_from|fa_dt('%Y/%m/%d')|fa }}">
+      <input type="hidden" name="date_from" class="jalali-value" value="{{ filters.date_from }}">
+    </label>
+    <label>تا تاریخ (شمسی)
+      <input type="text" data-jalali="date" placeholder="۱۴۰۵/۰۹/۱۰" value="{{ filters.date_to|fa_dt('%Y/%m/%d')|fa }}">
+      <input type="hidden" name="date_to" class="jalali-value" value="{{ filters.date_to }}">
+    </label>
+    <label class="grow">جستجو در پاسخ‌ها<input name="q" value="{{ filters.q }}" placeholder="متن پاسخ یا IP"></label>
+    <div class="row-actions align-end">
+      <button class="btn btn-primary" type="submit">اعمال فیلتر</button>
+      <a class="btn btn-ghost" href="/forms/{{ form.id }}/results">حذف فیلتر</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2 class="h2">اشتراک‌گذاری گزارش (فقط مشاهده)</h2>
+  <form method="post" action="/forms/{{ form.id }}/shares">
+    <button class="btn" type="submit">ساخت لینک اشتراک</button>
+  </form>
+  {% if shares %}
+  <div class="table-wrap" style="margin-top:10px">
+    <table class="table">
+      <thead><tr><th>لینک</th><th>نقش</th><th></th></tr></thead>
+      <tbody>
+        {% for share in shares %}
+        <tr>
+          <td><code dir="ltr" class="small"><bdi dir="ltr">{{ base_url }}/s/{{ share.token }}</bdi></code></td>
+          <td>بیننده</td>
+          <td>
+            <form method="post" action="/shares/{{ share.id }}/delete" onsubmit="return confirm('لینک حذف شود؟')">
+              <button class="btn btn-sm btn-danger" type="submit">حذف</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if total == 0 %}
+<div class="card empty"><p>با این فیلتر پاسخی پیدا نشد.</p></div>
+{% else %}
+
+<h2 class="h2 section-title">تحلیل سؤال‌ها</h2>
+{% for item in breakdown %}
+{% set q = item.question %}{% set data = item.data %}
+<div class="card">
+  <div class="q-head">
+    <span class="badge">{{ types.get(q.qtype, q.qtype) if types else q.qtype }}</span>
+    <span class="strong">{{ q.title }}</span>
+    <span class="spacer"></span>
+    <span class="muted small">{{ data.answered|default(0)|fa }} پاسخ</span>
+  </div>
+
+  {% if data.kind == 'choice' %}
+    <div class="chart-row">
+      {% if data.chart %}<div class="chart-box">{{ data.chart }}</div>{% endif %}
+      <div class="chart-bars">
+        {% for row in data.rows %}
+        <div class="bar-row">
+          <div class="bar-label">{{ row.label }}</div>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ row.pct }}%"></div></div>
+          <div class="bar-value">{{ row.count|fa }} <span class="muted small"><bdi>{{ row.pct|fa }}٪</bdi></span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  {% elif data.kind == 'ranking' %}
+    {% for row in data.rows %}
+    <div class="bar-row">
+      <div class="bar-label">{{ row.label }}</div>
+      <div class="bar-track"><div class="bar-fill" style="width: {{ row.pct }}%"></div></div>
+      <div class="bar-value">میانگین رتبه {{ row.count|fa }}</div>
+    </div>
+    {% endfor %}
+
+  {% elif data.kind == 'matrix' %}
+    <div class="table-wrap">
+      <table class="table matrix-table">
+        <thead>
+          <tr><th></th>{% for col in q.cfg('cols') or [] %}<th>{{ col }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in data.table %}
+          <tr>
+            <th>{{ row.row }}</th>
+            {% for cell in row.cells %}<td>{{ cell.count|fa }} <span class="muted small"><bdi>{{ cell.pct|fa }}٪</bdi></span></td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif data.kind == 'stats' %}
+    <div class="stats stats-inline">
+      <div><span class="stat-value">{{ data.avg|fa }}</span><span class="muted small">میانگین</span></div>
+      <div><span class="stat-value">{{ data.median|fa }}</span><span class="muted small">میانه</span></div>
+      <div><span class="stat-value">{{ data.mode|fa }}</span><span class="muted small">مد</span></div>
+      <div><span class="stat-value">{{ data.stdev|fa }}</span><span class="muted small">انحراف معیار</span></div>
+      <div><span class="stat-value">{{ data.min|fa }}</span><span class="muted small">کمینه</span></div>
+      <div><span class="stat-value">{{ data.max|fa }}</span><span class="muted small">بیشینه</span></div>
+    </div>
+
+  {% elif data.kind == 'files' %}
+    <p class="muted small">{{ data.answered|fa }} فایل/امضا ثبت شده است؛ در صفحهٔ هر پاسخ قابل مشاهده است.</p>
+
+  {% else %}
+    {% if data.lines %}
+    <ul class="text-answers">{% for text in data.lines %}<li>{{ text }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">پاسخی ثبت نشده است.</p>{% endif %}
+  {% endif %}
+</div>
+{% endfor %}
+
+<h2 class="h2 section-title">جدول پاسخ‌ها</h2>
+<p class="muted small">ستون‌ها را می‌توانید پنهان کنید:</p>
+<div class="row-actions column-toggles">
+  {% for q in questions %}
+  <label class="checkbox compact"><input type="checkbox" data-toggle-col="col-q{{ q.id }}" checked> {{ q.title|truncate(28, true, '…') }}</label>
+  {% endfor %}
+</div>
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th><th>تاریخ</th><th>IP</th>
+        {% if max_score %}<th>نمره</th>{% endif %}
+        {% for q in questions %}<th class="col-q{{ q.id }}">{{ q.title|truncate(26, true, '…') }}</th>{% endfor %}
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for response in responses %}
+      <tr>
+        <td>{{ loop.index|fa }}</td>
+        <td class="small">{{ response.submitted_at|jdate }}</td>
+        <td class="small muted">{{ (response.meta or {}).get('ip', '') }}</td>
+        {% if max_score %}<td>{{ response.score if response.score is not none else '—' }}</td>{% endif %}
+        {% for q in questions %}
+        <td class="small col-q{{ q.id }}">{{ answer_text(q, (response.answers or {}).get(q.id|string)) }}</td>
+        {% endfor %}
+        <td>
+          {% if not readonly %}<a class="btn btn-sm btn-ghost" href="/responses/{{ response.id }}">جزئیات</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<script>
+document.querySelectorAll('[data-toggle-col]').forEach(function (box) {
+  box.addEventListener('change', function () {
+    document.querySelectorAll('.' + box.dataset.toggleCol).forEach(function (cell) {
+      cell.style.display = box.checked ? '' : 'none';
+    });
+  });
+});
+</script>
+{% endblock %}

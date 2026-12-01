@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}API | {{ form.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/forms/{{ form.id }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg> بازگشت به طراحی</a>
+    <h1 class="h1">API و وب‌هوک</h1>
+    <p class="muted">برای اتصال به سیستم‌های دیگر، n8n یا اسکریپت‌های داخلی</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2 class="h2">توکن‌های دسترسی</h2>
+  <form method="post" action="/forms/{{ form.id }}/api">
+    <button class="btn btn-primary" type="submit">ساخت توکن جدید</button>
+  </form>
+  {% if tokens %}
+  <div class="table-wrap" style="margin-top:12px">
+    <table class="table">
+      <thead><tr><th>#</th><th>توکن</th><th>ایجاد</th><th></th></tr></thead>
+      <tbody>
+        {% for token in tokens %}
+        <tr>
+          <td>{{ loop.index|fa }}</td>
+          <td><code dir="ltr" class="token">{{ token.token }}</code></td>
+          <td class="small muted">{{ token.created_at|jdate }}</td>
+          <td>
+            <form method="post" action="/tokens/{{ token.id }}/delete" onsubmit="return confirm('توکن باطل شود؟')">
+              <button class="btn btn-sm btn-danger" type="submit">باطل کردن</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted small">هنوز توکنی ساخته نشده است.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 class="h2">دریافت ساختار فرم</h2>
+  <pre dir="ltr" class="code-block">curl -H "Authorization: Bearer TOKEN" \
+  {{ base_url }}/api/v1/forms/{{ form.slug }}</pre>
+</section>
+
+<section class="card">
+  <h2 class="h2">ثبت پاسخ با API</h2>
+  <p class="muted small">کلیدها شناسهٔ عددی سؤال‌ها هستند. برای سؤال چندگزینه‌ای فهرست بفرستید.</p>
+  <pre dir="ltr" class="code-block">curl -X POST {{ base_url }}/api/v1/forms/{{ form.slug }}/responses \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"respondent_key": "10023456", "answers": {"1": "o2", "2": ["o1","o3"], "3": "4"}}'</pre>
+  <p class="muted small">
+    اگر «هر پاسخ‌دهنده فقط یک‌بار» فعال باشد، ارسال <code dir="ltr">respondent_key</code> (کد پرسنلی، کد ملی یا شمارهٔ موبایل) الزامی است؛
+    پاسخ تکراری با کد <code dir="ltr">409</code> رد می‌شود. برای فرم‌های آزاد می‌توانید آن را حذف کنید.
+  </p>
+</section>
+
+<section class="card">
+  <h2 class="h2">گزارش خلاصه</h2>
+  <pre dir="ltr" class="code-block">curl -H "Authorization: Bearer TOKEN" \
+  {{ base_url }}/api/v1/forms/{{ form.slug }}/results</pre>
+</section>
+
+<section class="card">
+  <h2 class="h2">وب‌هوک</h2>
+  <p class="muted small">
+    آدرس وب‌هوک را در تنظیمات فرم وارد کنید. پس از هر ثبت، یک POST با بدنهٔ JSON به آن آدرس ارسال می‌شود.
+    امضای HMAC-SHA256 بدنه در هدر <code dir="ltr">X-Signature</code> می‌آید و کلید آن
+    <code dir="ltr">whsec_{{ form.id }}</code> است.
+  </p>
+</section>
+{% endblock %}

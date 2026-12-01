@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}کاربران{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="h1">کاربران و نقش‌ها</h1>
+    <p class="muted">مدیر: دسترسی کامل — طراح: ساخت و ویرایش پرسش‌نامه‌های خودش — بیننده: فقط مشاهده و گزارش</p>
+    <p class="muted small">ورود همهٔ کاربران با رمز یک‌بارمصرف پیامکی است؛ شمارهٔ موبایل هر کاربر الزامی است.</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2 class="h2">افزودن کاربر</h2>
+  <form class="form-grid" method="post" action="/users">
+    <label>نام کاربری<input name="username" required dir="ltr"></label>
+    <label>رمز عبور<input name="password" type="password" required minlength="6" dir="ltr"></label>
+    <label>موبایل (برای ورود پیامکی)<input name="phone" dir="ltr" required placeholder="09121234567" maxlength="11"></label>
+    <label>نقش
+      <select name="role">
+        <option value="designer">طراح</option>
+        <option value="viewer">بیننده</option>
+        <option value="admin">مدیر</option>
+      </select>
+    </label>
+    <div class="form-grid-actions"><button class="btn btn-primary" type="submit">افزودن کاربر</button></div>
+  </form>
+</section>
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead>
+      <tr><th>#</th><th>کاربر</th><th>نقش و وضعیت</th><th>تغییر</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for item in users %}
+      <tr>
+        <td>{{ loop.index|fa }}</td>
+        <td>
+          <span class="strong">{{ item.username }}</span>
+          <div class="muted small" dir="ltr">{{ item.phone or 'بدون شماره' }}</div>
+          {% if item.totp_secret %}<span class="badge badge-ok">۲FA</span>{% endif %}
+          {% if not item.is_active %}<span class="badge badge-warn">غیرفعال</span>{% endif %}
+        </td>
+        <td>{{ {'admin': 'مدیر', 'designer': 'طراح', 'viewer': 'بیننده'}.get(item.role, item.role) }}</td>
+        <td>
+          <form class="row-actions" method="post" action="/users/{{ item.id }}/update">
+            <select name="role" class="compact">
+              <option value="admin" {% if item.role == 'admin' %}selected{% endif %}>مدیر</option>
+              <option value="designer" {% if item.role == 'designer' %}selected{% endif %}>طراح</option>
+              <option value="viewer" {% if item.role == 'viewer' %}selected{% endif %}>بیننده</option>
+            </select>
+            <input name="password" type="password" placeholder="رمز جدید (اختیاری)" dir="ltr" class="compact">
+            <input name="phone" value="{{ item.phone or '' }}" placeholder="موبایل" dir="ltr" maxlength="11" class="compact">
+            <label class="checkbox compact"><input type="checkbox" name="is_active" value="1" {% if item.is_active %}checked{% endif %}> فعال</label>
+            <button class="btn btn-sm" type="submit">ذخیره</button>
+          </form>
+        </td>
+        <td>
+          {% if item.id != user.id %}
+          <form method="post" action="/users/{{ item.id }}/delete" onsubmit="return confirm('این کاربر حذف شود؟')">
+            <button class="btn btn-sm btn-danger" type="submit">حذف</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

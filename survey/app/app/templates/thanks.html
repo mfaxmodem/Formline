@@ -1,0 +1,16 @@
+{% extends "base_public.html" %}
+{% block title %}ثبت شد | {{ form.title }}{% endblock %}
+{% block content %}
+<div class="card public-card center">
+  <div class="check">✓</div>
+  <h1 class="h1">{{ thanks }}</h1>
+  <p class="muted">{{ form.title }}</p>
+  {% if score is not none %}
+  <div class="score-box">
+    <span class="score-value">{{ score|fa }}</span>
+    {% if max_score %}<span class="muted small">از {{ max_score|fa }}</span>{% endif %}
+    <span class="muted small">نمرهٔ شما</span>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

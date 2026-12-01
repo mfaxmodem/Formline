@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}جاسازی | {{ form.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/forms/{{ form.id }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg> بازگشت به طراحی</a>
+    <h1 class="h1">انتشار و جاسازی</h1>
+  </div>
+</div>
+
+<div class="card row space-between">
+  <div>
+    <span class="muted small">لینک عمومی</span>
+    <div class="share-link" id="publicLink">{{ public_url }}</div>
+  </div>
+  <div class="row-actions">
+    <button class="btn btn-sm" type="button" onclick="copyText('publicLink', this)">کپی</button>
+    <a class="btn btn-sm" href="/forms/{{ form.id }}/qr.png" target="_blank" rel="noopener">دانلود QR</a>
+    <a class="btn btn-sm btn-ghost" href="{{ public_url }}" target="_blank" rel="noopener">باز کردن</a>
+  </div>
+</div>
+
+<section class="card">
+  <h2 class="h2">آی‌فریم در سایت</h2>
+  <textarea rows="4" readonly dir="ltr" id="snippetIframe">&lt;iframe src="{{ public_url }}" width="100%" height="800" style="border:0;border-radius:12px" loading="lazy"&gt;&lt;/iframe&gt;</textarea>
+  <div class="row-actions" style="margin-top:8px">
+    <button class="btn btn-sm" type="button" onclick="copyText('snippetIframe', this)">کپی کد</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="h2">دکمهٔ پاپ‌آپ</h2>
+  <textarea rows="6" readonly dir="ltr" id="snippetPopup">&lt;button onclick="window.open('{{ public_url }}','survey','width=760,height=820,scrollbars=yes')" style="padding:10px 18px;border-radius:10px;border:0;background:#0f766e;color:#fff;cursor:pointer"&gt;شرکت در نظرسنجی&lt;/button&gt;</textarea>
+  <div class="row-actions" style="margin-top:8px">
+    <button class="btn btn-sm" type="button" onclick="copyText('snippetPopup', this)">کپی کد</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="h2">اسلایدر / سایدتب</h2>
+  <p class="muted small">برای نمایش به‌صورت سایدتب، از همین آی‌فریم با عرض کم و ارتفاع کامل صفحه استفاده کنید:</p>
+  <textarea rows="3" readonly dir="ltr" id="snippetSide">&lt;iframe src="{{ public_url }}" style="position:fixed;left:0;top:0;width:380px;height:100vh;border:0;z-index:9999"&gt;&lt;/iframe&gt;</textarea>
+  <div class="row-actions" style="margin-top:8px">
+    <button class="btn btn-sm" type="button" onclick="copyText('snippetSide', this)">کپی کد</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="h2">چاپ / PDF</h2>
+  <p class="muted small">صفحهٔ عمومی را باز کنید و با Ctrl+P به‌صورت PDF ذخیره کنید؛ استایل چاپ از قبل تنظیم شده است.</p>
+  <a class="btn" href="{{ public_url }}" target="_blank" rel="noopener">باز کردن صفحهٔ چاپ</a>
+</section>
+
+<script>
+function copyText(id, button) {
+  var node = document.getElementById(id);
+  var text = node.value !== undefined ? node.value : node.textContent;
+  navigator.clipboard.writeText(text.trim()).then(function () {
+    var old = button.textContent;
+    button.textContent = 'کپی شد ✓';
+    setTimeout(function () { button.textContent = old; }, 1600);
+  });
+}
+</script>
+{% endblock %}

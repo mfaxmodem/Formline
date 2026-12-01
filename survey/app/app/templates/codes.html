@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}کدهای دسترسی | {{ form.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/forms/{{ form.id }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg> بازگشت به طراحی</a>
+    <h1 class="h1">کدهای دسترسی</h1>
+    <p class="muted">هر کد یک‌بار قابل استفاده است — جایگزین آفلاین OTP پیامکی. برای فعال شدن، در تنظیمات «نیاز به کد دسترسی» روشن باشد.</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn" href="/forms/{{ form.id }}/codes.csv">خروجی CSV</a>
+  </div>
+</div>
+
+<section class="card">
+  <h2 class="h2">ساخت کد جدید</h2>
+  <form class="row" method="post" action="/forms/{{ form.id }}/codes">
+    <label>تعداد<input name="count" type="number" min="1" max="500" value="20"></label>
+    <label class="grow">برچسب (اختیاری، مثلاً نام واحد)<input name="label" placeholder="واحد فناوری اطلاعات"></label>
+    <div class="align-end"><button class="btn btn-primary" type="submit">ساخت کدها</button></div>
+  </form>
+</section>
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>#</th><th>کد</th><th>برچسب</th><th>وضعیت</th><th>لینک آماده</th><th></th></tr></thead>
+    <tbody>
+      {% for item in codes %}
+      <tr>
+        <td>{{ loop.index|fa }}</td>
+        <td><code dir="ltr">{{ item.code }}</code></td>
+        <td class="small">{{ item.label }}</td>
+        <td>
+          {% if item.used_at %}<span class="badge badge-warn">استفاده‌شده</span>
+          <div class="muted small">{{ item.used_at|jdate }} · {{ item.used_ip }}</div>
+          {% else %}<span class="badge badge-ok">آزاد</span>{% endif %}
+        </td>
+        <td class="small" dir="ltr" style="text-align:right">{{ base_url }}/f/{{ form.slug }}?code={{ item.code }}</td>
+        <td>
+          <form method="post" action="/codes/{{ item.id }}/delete" onsubmit="return confirm('این کد حذف شود؟')">
+            <button class="btn btn-sm btn-danger" type="submit">حذف</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted center">هنوز کدی ساخته نشده است.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

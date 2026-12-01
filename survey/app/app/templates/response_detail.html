@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}پاسخ #{{ response.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/forms/{{ form.id }}/results"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg> بازگشت به نتایج</a>
+    <h1 class="h1">پاسخ شمارهٔ {{ response.id|fa }}</h1>
+    <p class="muted small">{{ response.submitted_at|jdate }} · IP: {{ (response.meta or {}).get('ip', '') }}
+      {% if (response.meta or {}).get('code') %} · کد دسترسی: <code dir="ltr">{{ response.meta.get('code') }}</code>{% endif %}
+    </p>
+  </div>
+  {% if response.score is not none %}
+  <div class="score-box">
+    <span class="score-value">{{ response.score|fa }}</span>
+    {% if max_score %}<span class="muted small">از {{ max_score|fa }}</span>{% endif %}
+    <span class="muted small">نمره</span>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 class="h2">پاسخ‌ها</h2>
+  <dl class="answers">
+    {% for q in questions %}
+    {% set value = (response.answers or {}).get(q.id|string) %}
+    <dt>{{ q.title }}</dt>
+    <dd>
+      {% if q.qtype == 'signature' and value %}
+        <img class="preview-img" src="/files/{{ form.id }}/{{ value.path.split('/')[-1] }}" alt="امضا">
+      {% elif q.qtype == 'file' and value %}
+        <a href="/files/{{ form.id }}/{{ value.path.split('/')[-1] }}" target="_blank" rel="noopener">
+          {{ value.name }} <span class="muted small">({{ (value.size / 1024)|round|int|fa }} کیلوبایت)</span>
+        </a>
+      {% elif value %}
+        {{ answer_text(q, value) }}
+      {% else %}
+        <span class="muted">—</span>
+      {% endif %}
+    </dd>
+    {% endfor %}
+  </dl>
+  {% if (response.meta or {}).get('vars') %}
+  <p class="muted small">متغیرهای همراه: <code dir="ltr">{{ response.meta.get('vars') }}</code></p>
+  {% endif %}
+</div>
+
+<div class="row two-col">
+  <section class="card">
+    <h2 class="h2">برچسب‌ها</h2>
+    <div class="chips">
+      {% for tag in response.tags %}
+      <span class="chip">
+        {{ tag.label }}
+        <form method="post" action="/tags/{{ tag.id }}/delete" class="inline">
+          <button class="chip-x" type="submit" title="حذف">×</button>
+        </form>
+      </span>
+      {% endfor %}
+      {% if not response.tags %}<span class="muted small">برچسبی ندارد.</span>{% endif %}
+    </div>
+    <form class="row" method="post" action="/responses/{{ response.id }}/tags">
+      <label class="grow">برچسب جدید<input name="label" placeholder="مثلاً: پیگیری لازم"></label>
+      <div class="align-end"><button class="btn btn-sm" type="submit">افزودن</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="h2">کامنت‌ها</h2>
+    {% for comment in response.comments %}
+    <div class="comment">
+      <div class="muted small">{{ comment.author }} · {{ comment.created_at|jdate }}</div>
+      <div>{{ comment.body }}</div>
+    </div>
+    {% else %}
+    <p class="muted small">کامنتی ثبت نشده است.</p>
+    {% endfor %}
+    <form class="stack" method="post" action="/responses/{{ response.id }}/comments">
+      <label>کامنت جدید<textarea name="body" rows="3" required></textarea></label>
+      <div><button class="btn btn-sm" type="submit">ثبت کامنت</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}
