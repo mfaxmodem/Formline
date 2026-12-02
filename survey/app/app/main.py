@@ -100,6 +100,20 @@ app.mount(
     "/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static"
 )
 
+
+# Browsers request /favicon.ico on their own; serve the brand icon there so
+# the tab icon never comes back as a 404.
+@app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+def favicon():
+    from fastapi.responses import FileResponse
+
+    path = os.path.join(BASE_DIR, "static", "img", "favicon.svg")
+    return FileResponse(
+        path,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
+
 app.include_router(admin.router)
 app.include_router(public.router)
 app.include_router(api.router)

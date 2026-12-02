@@ -66,6 +66,9 @@ if [ "$code" = "403" ] || [ "$code" = "404" ]; then ok "media files require auth
 code=$(curl -s -o /tmp/sec_404.html -w '%{http_code}' "$B/f/does-not-exist-xyz")
 expect "unknown form is 404" "$code" 404
 if grep -qi "traceback\|stack trace" /tmp/sec_404.html; then bad "no traceback in 404" "leaked"; else ok "no traceback in 404" "clean"; fi
+if grep -qi "<!doctype html" /tmp/sec_404.html; then ok "unknown URL is an HTML page" "yes"; else bad "unknown URL is an HTML page" "raw response"; fi
+code=$(curl -s -o /dev/null -w '%{http_code}' "$B/favicon.ico")
+expect "favicon served" "$code" 200
 code=$(curl -s -o /dev/null -w '%{http_code}' "$B/%2e%2e/%2e%2e/etc/passwd")
 if [ "$code" = "400" ] || [ "$code" = "404" ]; then ok "encoded traversal blocked" "$code"; else bad "encoded traversal blocked" "$code"; fi
 
