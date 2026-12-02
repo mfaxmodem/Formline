@@ -54,6 +54,40 @@ templates.env.filters["fa_dt"] = fa_dt
 templates.env.filters["rich"] = rich_text
 
 
+UPLOAD_DIR = os.path.join(os.getenv("DATA_DIR", "/data"), "uploads")
+MEDIA_EXTENSIONS = (
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".mp4",
+    ".m4v",
+    ".webm",
+    ".ogv",
+    ".mov",
+)
+
+
+def media_present(url: str) -> bool:
+    """True when an attached image or video still exists on disk.
+
+    The public form renders the Persian fallback straight from the template for
+    a deleted file, so no broken icon is requested at all.
+    """
+    path = (url or "").strip()
+    if not path.startswith("/media/"):
+        return bool(path)
+    parts = path[len("/media/") :].split("/")
+    if len(parts) != 2:
+        return False
+    form_id, name = parts
+    safe = os.path.basename(name)
+    if safe != name or os.path.splitext(safe)[1].lower() not in MEDIA_EXTENSIONS:
+        return False
+    return os.path.isfile(os.path.join(UPLOAD_DIR, "media", form_id, safe))
+
+
 def static_url(path: str) -> str:
     """Cache-busted asset URL so a rebuilt container is picked up immediately."""
     full = os.path.join(BASE_DIR, "static", path)
@@ -65,3 +99,4 @@ def static_url(path: str) -> str:
 
 
 templates.env.globals["static_url"] = static_url
+templates.env.globals["media_present"] = media_present

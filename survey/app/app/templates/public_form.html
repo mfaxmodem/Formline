@@ -48,10 +48,13 @@
         </div>
         {% if d.help %}<p class="q-help">{{ d.help|rich }}</p>{% endif %}
         {% if media %}
-          {% if media.endswith('.mp4') or media.endswith('.m4v') or media.endswith('.webm') or media.endswith('.ogv') or media.endswith('.mov') %}
-          <video class="q-media" src="{{ media }}" controls preload="metadata" playsinline></video>
+          {% if not media_present(media) %}
+          <div class="q-media-missing" role="note">تصویر سؤال در دسترس نیست</div>
+          {% elif media.endswith('.mp4') or media.endswith('.m4v') or media.endswith('.webm') or media.endswith('.ogv') or media.endswith('.mov') %}
+          <video class="q-media" src="{{ media }}" controls preload="metadata" playsinline
+                 onerror="this.closest('.q-block').classList.add('media-missing')"></video>
           {% else %}
-          <button type="button" class="q-media-zoom" data-zoom-src="{{ media }}" aria-label="نمایش بزرگ تصویر سؤال">
+          <button type="button" class="q-media-zoom" data-zoom-src="{{ media }}" aria-label="نمایش بزرگ تصویر سؤال: برای بزرگ‌نمایی لمس کنید">
             <img class="q-media" src="{{ media }}" alt="تصویر سؤال"
                  onerror="this.closest('.q-media-zoom').classList.add('is-missing')">
             <span class="q-media-hint" aria-hidden="true">برای بزرگ‌نمایی لمس کنید</span>

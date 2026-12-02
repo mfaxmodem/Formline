@@ -1519,42 +1519,60 @@ video.q-media,
   overflow: hidden;
 }
 
-/* Question image that opens a zoomable viewer (phones: tap, pinch, drag). */
+/* Question image that opens a zoomable viewer (phones: tap, pinch, drag).
+   The hint sits in its own bar under the picture, never on top of it, and the
+   whole trigger keeps a 44px target (the bar alone is 44px tall). */
 .q-media-zoom {
-  position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  min-height: 56px;
+  min-height: 44px;
   padding: 0;
-  border: 0;
-  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
   cursor: zoom-in;
   margin: 8px 0 12px;
   -webkit-tap-highlight-color: transparent;
 }
 .q-media-zoom .q-media {
+  display: block;
+  width: 100%;
   margin: 0;
+  border-radius: 0;
   pointer-events: none;
 }
 .q-media-hint {
-  position: absolute;
-  inset-inline-end: 10px;
-  bottom: 10px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(6, 20, 18, 0.62);
-  color: #f1fbf8;
-  font-size: 12px;
-  opacity: 0.9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted, #5b6b68);
+  font-size: 12.5px;
+}
+.q-media-zoom:hover .q-media-hint,
+.q-media-zoom:focus-visible .q-media-hint {
+  color: var(--brand, var(--primary));
 }
 /* A question image whose file is gone shows a quiet note, not a broken icon. */
+.q-media-missing,
 .q-media-zoom.is-missing {
   display: grid;
   place-items: center;
   min-height: 96px;
+  margin: 8px 0 12px;
+  padding: 0;
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface-2);
+  color: var(--muted, #5b6b68);
+  font-size: 13px;
+}
+.q-media-zoom.is-missing {
   cursor: default;
 }
 .q-media-zoom.is-missing .q-media,
@@ -1563,8 +1581,9 @@ video.q-media,
 }
 .q-media-zoom.is-missing::before {
   content: "تصویر سؤال در دسترس نیست";
-  color: var(--muted, #5f716e);
-  font-size: 13px;
+}
+.q-block.media-missing video.q-media {
+  display: none;
 }
 .zoom-overlay {
   position: fixed;
