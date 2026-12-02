@@ -304,10 +304,8 @@ def national_used(db: Session, form: FormModel, code: str) -> bool:
 
 
 def client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else ""
+    """Client address, from a forwarding header only behind a trusted proxy."""
+    return guard.client_ip(request)
 
 
 def record_visit(request: Request, form: FormModel, db: Session) -> None:
@@ -319,7 +317,7 @@ def record_visit(request: Request, form: FormModel, db: Session) -> None:
         Visit(
             form_id=form.id,
             meta={
-                "ip": request.client.host if request.client else "",
+                "ip": client_ip(request),
                 "ua": (request.headers.get("user-agent") or "")[:200],
             },
         )
@@ -636,6 +634,22 @@ def otp_send(
                 "کد قبلی به‌تازگی ارسال شده است؛ "
                 f"{int(sms.OTP_COOLDOWN - waited) + 1} ثانیه دیگر تلاش کنید."
             )
+
+    daily = (
+        db.query(func.count(OtpCode.id))
+        .filter(
+            OtpCode.form_id == form.id,
+            OtpCode.phone == target,
+            OtpCode.sent_at >= current - timedelta(days=1),
+        )
+        .scalar()
+        or 0
+    )
+    if daily >= sms.OTP_PER_DAY:
+        return fail(
+            "برای این شماره در ۲۴ ساعت گذشته کد زیادی فرستاده شده است؛ بعداً تلاش کنید.",
+            429,
+        )
 
     hourly = (
         db.query(func.count(OtpCode.id))
@@ -1079,10 +1093,7 @@ async def submit_form(
             status_code=400,
         )
 
-    client_ip = request.client.host if request.client else ""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        client_ip = forwarded.split(",")[0].strip()
+    client_ip = guard.client_ip(request)
 
     score = score_answers(questions, answers) if form.get_setting("exam_mode") else None
     response = Response(

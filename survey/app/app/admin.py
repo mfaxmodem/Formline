@@ -404,6 +404,21 @@ def login_sms_send(
     if hourly >= sms.OTP_PER_HOUR:
         return fail("تعداد درخواست‌ها از این دستگاه زیاد است؛ یک ساعت دیگر تلاش کنید.", 429)
 
+    daily = (
+        db.query(func.count(LoginCode.id))
+        .filter(
+            LoginCode.phone == normalized,
+            LoginCode.sent_at >= current - timedelta(days=1),
+        )
+        .scalar()
+        or 0
+    )
+    if daily >= sms.OTP_PER_DAY:
+        return fail(
+            "برای این شماره در ۲۴ ساعت گذشته کد زیادی فرستاده شده است؛ بعداً تلاش کنید.",
+            429,
+        )
+
     user = (
         db.query(User)
         .filter(User.phone == normalized, User.is_active.is_(True))

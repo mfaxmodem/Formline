@@ -8,6 +8,7 @@
   <title>{% block title %}{{ form.title }}{% endblock %}</title>
   <meta property="og:title" content="{{ form.title }}">
   <meta property="og:description" content="{{ form.description or 'پرسش‌نامه' }}">
+  <link rel="icon" type="image/svg+xml" href="{{ static_url('img/favicon.svg') }}">
   <link rel="stylesheet" href="{{ static_url('style.css') }}">
   <script src="{{ static_url('jalali.js') }}" defer></script>
   <style>

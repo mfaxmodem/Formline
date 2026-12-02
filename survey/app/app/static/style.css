@@ -1524,6 +1524,7 @@ video.q-media,
   position: relative;
   display: block;
   width: 100%;
+  min-height: 56px;
   padding: 0;
   border: 0;
   background: none;
@@ -1539,12 +1540,31 @@ video.q-media,
   position: absolute;
   inset-inline-end: 10px;
   bottom: 10px;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: rgba(6, 20, 18, 0.62);
   color: #f1fbf8;
-  font-size: 11.5px;
+  font-size: 12px;
   opacity: 0.9;
+}
+/* A question image whose file is gone shows a quiet note, not a broken icon. */
+.q-media-zoom.is-missing {
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: default;
+}
+.q-media-zoom.is-missing .q-media,
+.q-media-zoom.is-missing .q-media-hint {
+  display: none;
+}
+.q-media-zoom.is-missing::before {
+  content: "تصویر سؤال در دسترس نیست";
+  color: var(--muted, #5f716e);
+  font-size: 13px;
 }
 .zoom-overlay {
   position: fixed;
@@ -1605,9 +1625,11 @@ video.q-media,
   flex-direction: column;
   gap: 8px;
 }
+/* Rating and scale chips share one row on phones instead of wrapping 4+1. */
 .options-inline {
-  flex-direction: row;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 6px;
 }
 .option {
   display: flex;
@@ -1644,6 +1666,12 @@ video.q-media,
 }
 .option-chip {
   border-radius: 999px;
+}
+.options-inline .option-chip {
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  font-size: 13.5px;
 }
 .ranking {
   display: flex;

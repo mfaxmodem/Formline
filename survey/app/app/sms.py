@@ -18,6 +18,7 @@ OTP_TTL = int(os.getenv("OTP_TTL_SECONDS") or 120)
 OTP_MAX_ATTEMPTS = int(os.getenv("OTP_MAX_ATTEMPTS") or 5)
 OTP_COOLDOWN = int(os.getenv("OTP_COOLDOWN_SECONDS") or 60)
 OTP_PER_HOUR = int(os.getenv("OTP_PER_HOUR") or 6)
+OTP_PER_DAY = int(os.getenv("OTP_PER_DAY") or 10)
 SECRET = os.getenv("SECRET_KEY", "dev-secret-change-me")
 
 ERROR_LABELS = {

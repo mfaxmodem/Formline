@@ -105,6 +105,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | `SMS_DRY_RUN` | خیر | `1` یعنی کدها فقط در لاگ نوشته شوند |
 | `WEBHOOK_ALLOWED_HOSTS` | خیر | فهرست میزبان‌های مجاز وبهوک (با کاما) |
 | `OTP_TTL_SECONDS`، `OTP_MAX_ATTEMPTS`، `OTP_COOLDOWN_SECONDS`، `OTP_PER_HOUR` | خیر | محدودیت‌های رمز یک‌بارمصرف |
+| `OTP_PER_DAY` | خیر | سقف ارسال کد به هر شماره در ۲۴ ساعت (پیش‌فرض ۱۰) |
 
 ---
 

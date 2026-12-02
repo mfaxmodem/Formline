@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
@@ -68,6 +69,11 @@ app.add_middleware(
 )
 
 
+# Pages that depend on the visitor's session or on a one-time code must not be
+# cached: a shared browser or a CDN could otherwise replay an older copy.
+NO_STORE_PREFIXES = ("/login", "/logout", "/f/", "/api/")
+
+
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
     """Same-origin check for writes plus security headers on every response."""
@@ -78,6 +84,8 @@ async def security_middleware(request: Request, call_next):
     response = await call_next(request)
     for name, value in guard.security_headers(request.url.path).items():
         response.headers.setdefault(name, value)
+    if request.url.path.startswith(NO_STORE_PREFIXES):
+        response.headers.setdefault("Cache-Control", "no-store")
     if guard.BASE_URL.startswith("https://"):
         response.headers.setdefault(
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
@@ -100,6 +108,25 @@ app.include_router(api.router)
 @app.exception_handler(AuthRequired)
 async def auth_required_handler(request: Request, exc: AuthRequired):
     return RedirectResponse("/login", status_code=303)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """A Persian page for people on a missing URL; JSON stays for the API."""
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    if exc.status_code == 404:
+        from types import SimpleNamespace
+
+        from .templating import templates
+
+        return templates.TemplateResponse(
+            request=request,
+            name="404.html",
+            context={"form": SimpleNamespace(title="صفحه پیدا نشد", description="")},
+            status_code=404,
+        )
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
 
 @app.get("/health")

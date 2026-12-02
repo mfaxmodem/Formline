@@ -460,6 +460,27 @@
     applyLogic();
   }
 
+  /* A question image whose file is missing must not leave a broken icon. */
+  function markMissingMedia() {
+    var images = document.querySelectorAll(".q-media-zoom img.q-media");
+    for (var i = 0; i < images.length; i++) {
+      var image = images[i];
+      if (image.complete && image.naturalWidth === 0) {
+        image.closest(".q-media-zoom").classList.add("is-missing");
+      }
+    }
+  }
+  document.addEventListener("error", function (event) {
+    var img = event.target;
+    if (!img || !img.classList) return;
+    if (!img.classList.contains("q-media")) return;
+    var box = img.closest(".q-media-zoom");
+    if (box) box.classList.add("is-missing");
+  }, true);
+  // The image request can fail before this script runs, so check again.
+  markMissingMedia();
+  window.addEventListener("load", markMissingMedia);
+
   /* ---------------------------------------------------------- media zoom */
 
   var overlay = document.getElementById("zoomOverlay");

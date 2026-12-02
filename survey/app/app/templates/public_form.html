@@ -52,7 +52,8 @@
           <video class="q-media" src="{{ media }}" controls preload="metadata" playsinline></video>
           {% else %}
           <button type="button" class="q-media-zoom" data-zoom-src="{{ media }}" aria-label="نمایش بزرگ تصویر سؤال">
-            <img class="q-media" src="{{ media }}" alt="تصویر سؤال">
+            <img class="q-media" src="{{ media }}" alt="تصویر سؤال"
+                 onerror="this.closest('.q-media-zoom').classList.add('is-missing')">
             <span class="q-media-hint" aria-hidden="true">برای بزرگ‌نمایی لمس کنید</span>
           </button>
           {% endif %}
